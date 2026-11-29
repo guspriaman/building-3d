@@ -43,18 +43,6 @@ export const structuralBeamMaterial = new THREE.MeshStandardMaterial({
   metalness: 0.025,
 })
 
-export const lightSteelMaterial = new THREE.MeshStandardMaterial({
-  color: '#b9c4c8',
-  roughness: 0.3,
-  metalness: 0.72,
-})
-
-export const lightSteelBraceMaterial = new THREE.MeshStandardMaterial({
-  color: '#809097',
-  roughness: 0.36,
-  metalness: 0.64,
-})
-
 export const frameMaterial = new THREE.MeshStandardMaterial({
   color: '#303637',
   roughness: 0.42,
@@ -76,14 +64,55 @@ export const glassMaterial = new THREE.MeshPhysicalMaterial({
   opacity: 0.83,
 })
 
+export const glazingGasketMaterial = new THREE.MeshStandardMaterial({
+  color: '#242827',
+  roughness: 0.93,
+})
+
+export const windowHardwareMaterial = new THREE.MeshStandardMaterial({
+  color: '#868d89',
+  roughness: 0.36,
+  metalness: 0.62,
+})
+
+export const sillMaterial = new THREE.MeshStandardMaterial({
+  color: '#a5a49b',
+  roughness: 0.78,
+})
+
+function createWoodGrain() {
+  const width = 128
+  const height = 192
+  const pixels = new Uint8Array(width * height * 4)
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const offset = (y * width + x) * 4
+      const grain = x + 1.7 * Math.sin(y / 19 + x / 11) + 0.9 * Math.sin(y / 35 - x / 14)
+      const shade = 210 + 17 * Math.sin(grain * 0.47) + 9 * Math.sin(grain * 2.7) + 7 * Math.sin(grain * 5.8)
+      pixels.set([shade, shade, shade, 255], offset)
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, width, height)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.magFilter = THREE.LinearFilter
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  texture.needsUpdate = true
+  return texture
+}
+
+const woodGrain = createWoodGrain()
+
 export const doorMaterial = new THREE.MeshStandardMaterial({
-  color: '#8b451f',
+  color: '#9a542f',
+  map: woodGrain,
   roughness: 0.5,
   metalness: 0.02,
 })
 
 export const doorPanelMaterial = new THREE.MeshStandardMaterial({
-  color: '#a85d2a',
+  color: '#ad6c43',
+  map: woodGrain,
   roughness: 0.46,
   metalness: 0.01,
 })

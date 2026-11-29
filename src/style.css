@@ -110,6 +110,78 @@ canvas {
   transform: translateY(1px);
 }
 
+#wallBeamButton[aria-pressed='true'] {
+  background: #f6cfac;
+  border-color: #f6cfac;
+  color: #42230e;
+}
+
+#lintelButton[aria-pressed='true'] {
+  background: #c4dcff;
+  border-color: #c4dcff;
+  color: #152f58;
+}
+
+#jambButton[aria-pressed='true'] {
+  background: #c8f0df;
+  border-color: #c8f0df;
+  color: #093b2e;
+}
+
+#windowFoundationButton[aria-pressed='true'] {
+  background: #f4cde8;
+  border-color: #f4cde8;
+  color: #4e1340;
+}
+
+.wall-guide-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #ffdfc4;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+#lintelNote {
+  color: #d5e5ff;
+}
+
+#jambNote {
+  color: #c8f0df;
+}
+
+#windowFoundationNote {
+  color: #f4cde8;
+}
+
+#roofFrameNote {
+  color: #d7e7e9;
+}
+
+.roof-frame-girder {
+  color: #ffc894;
+}
+
+.roof-frame-rafters {
+  color: #92d6f6;
+}
+
+.roof-frame-bracing {
+  color: #94e8b4;
+}
+
+.roof-frame-bearing {
+  color: #e1c8fc;
+}
+
+.electrical-lighting {
+  color: #8d4809;
+}
+
+.electrical-outlets {
+  color: #00617f;
+}
+
 .button--primary {
   color: #043b3b;
   background: #9de1d4;
@@ -134,9 +206,55 @@ canvas {
   font-size: 0.95rem;
 }
 
-.selection > span:last-child {
+#selectionPosition {
   color: rgb(244 248 247 / 62%);
   font-size: 0.75rem;
+}
+
+.opening-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.opening-actions:not(:empty) {
+  margin-top: 6px;
+}
+
+.canopy-variant {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.canopy-variant select {
+  min-height: 38px;
+  padding: 6px 8px;
+  color: inherit;
+  background: #244744;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 9px;
+  font: inherit;
+}
+
+.module-button:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+
+.lighting-controls summary {
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.lighting-controls__buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .module-list {

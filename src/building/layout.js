@@ -3,12 +3,33 @@ export const BUILDING = {
   depth: 11,
   frontZ: 5,
   backZ: -6,
+  groundY: -0.02,
   wallHeight: 4,
+  upperRingBeamHeight: 0.25,
+  upperRingBeamWidth: 0.20,
+  upperColumnHeadSize: 0.42,
+  roofOverhang: 0.65,
+  roofRise: 2.35,
   wallThickness: 0.12,
   columnSize: 0.32,
   floorThickness: 0.12,
+  floorTileThickness: 0.025,
   doorWidth: 2,
   doorHeight: 2.5,
+}
+
+export const COLUMN_GRID_X = [-4.5, -1.5, 1.5, 4.5]
+
+const eaveHalfWidth = BUILDING.width / 2 + BUILDING.roofOverhang
+const eaveBackZ = BUILDING.backZ - BUILDING.roofOverhang
+const eaveFrontZ = BUILDING.frontZ + BUILDING.roofOverhang
+
+export const HIP_ROOF = {
+  eaveHalfWidth,
+  eaveBackZ,
+  eaveFrontZ,
+  ridgeBackZ: eaveBackZ + eaveHalfWidth,
+  ridgeFrontZ: eaveFrontZ - eaveHalfWidth,
 }
 
 // Arah Z positif adalah bagian depan bangunan.
@@ -17,7 +38,7 @@ export const BUILDING = {
 export const MODULES = [
   {
     id: 'front-open',
-    label: 'Area depan terbuka 9 × 4 m',
+    label: 'Ruang tamu dan taman depan 9 × 4 m',
     type: 'front',
     width: 9,
     depth: 4,
@@ -27,8 +48,8 @@ export const MODULES = [
   },
   {
     id: 'middle-left-bedroom',
-    label: 'Kamar depan kiri 3 × 4 m',
-    type: 'bedroom-left',
+    label: 'Ruang kerja kiri depan 3 × 4 m',
+    type: 'office',
     width: 3,
     depth: 4,
     position: [-3, 0, -1],

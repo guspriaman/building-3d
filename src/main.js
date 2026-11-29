@@ -3,10 +3,17 @@ import './style.css'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { TransformControls } from 'three/addons/controls/TransformControls.js'
+import { createElectricalInstallation } from './building/createElectrical.js'
 
 import {
+  addFrontWallBeamGuides,
+  addLintelGuides,
+  addOpeningJambGuides,
+  addWindowFoundationGuides,
   createBuildingModule,
   createColumnComponents,
+  createFrontCanopy,
+  createFrontSite,
   createFoundationBeamComponent,
   createFoundationComponents,
   createLightSteelRoofFrameComponent,
@@ -15,13 +22,21 @@ import {
   createWallFinishComponents,
 } from './building/createModule.js'
 import { createRoof } from './building/createRoof.js'
-import { MODULES } from './building/layout.js'
+import { BUILDING, MODULES } from './building/layout.js'
 
 const app = document.querySelector('#app')
 const selectionName = document.querySelector('#selectionName')
 const selectionPosition = document.querySelector('#selectionPosition')
 const moduleList = document.querySelector('#moduleList')
+const openingActions = document.querySelector('#openingActions')
 const roofButton = document.querySelector('#roofButton')
+const roofFrameNote = document.querySelector('#roofFrameNote')
+const ceilingButton = document.querySelector('#ceilingButton')
+const electricalButton = document.querySelector('#electricalButton')
+const electricalNote = document.querySelector('#electricalNote')
+const canopyVariant = document.querySelector('#canopyVariant')
+const lightingControls = document.querySelector('#lightingControls')
+const lightingButtonList = document.querySelector('#lightingButtons')
 
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#9fbab4')
@@ -49,7 +64,7 @@ const orbitControls = new OrbitControls(camera, renderer.domElement)
 orbitControls.enableDamping = true
 orbitControls.dampingFactor = 0.055
 orbitControls.target.set(0, 1.7, 0)
-orbitControls.minDistance = 10
+orbitControls.minDistance = 3
 orbitControls.maxDistance = 58
 orbitControls.maxPolarAngle = Math.PI / 2.04
 
@@ -83,9 +98,10 @@ const ground = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ color: '#6f8972', roughness: 1 }),
 )
 ground.rotation.x = -Math.PI / 2
-ground.position.y = -0.02
+ground.position.y = BUILDING.groundY
 ground.receiveShadow = true
 scene.add(ground)
+scene.add(createFrontSite())
 
 const grid = new THREE.GridHelper(50, 100, '#ecf3ef', '#78958d')
 grid.position.y = 0.006
@@ -104,14 +120,23 @@ for (const moduleDefinition of MODULES) {
 }
 
 const wallComponents = createWallComponents()
+const wallFinishes = createWallFinishComponents(wallComponents)
+const wallBeamGuides = addFrontWallBeamGuides(wallComponents, wallFinishes)
+const lintelGuides = addLintelGuides(wallComponents, wallFinishes)
+const jambGuides = addOpeningJambGuides(wallComponents, wallFinishes)
+const foundations = createFoundationComponents()
+const windowFoundationGuides = addWindowFoundationGuides(wallComponents, foundations)
+const roofFrame = createLightSteelRoofFrameComponent()
+const canopy = createFrontCanopy()
 const structuralComponents = [
-  ...createFoundationComponents(),
+  ...foundations,
   createFoundationBeamComponent(),
   ...wallComponents,
-  ...createWallFinishComponents(wallComponents),
+  ...wallFinishes,
   ...createColumnComponents(),
   createUpperRingBeamComponent(),
-  createLightSteelRoofFrameComponent(),
+  roofFrame,
+  canopy.group,
 ]
 
 for (const component of structuralComponents) {
@@ -125,11 +150,59 @@ scene.add(roof)
 buildingModules.set('roof', roof)
 movementTargets.set('roof', roof.position.clone())
 
+const electrical = createElectricalInstallation(canopy.lighting)
+scene.add(electrical.ceilings, electrical.fixtures, electrical.routes)
+const lightingButtons = new Map()
+
+for (const [device, control] of electrical.lightingSwitches) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'button'
+  button.setAttribute('aria-label', control.label)
+  button.setAttribute('aria-pressed', 'false')
+  button.textContent = `${control.label} · Mati`
+  button.addEventListener('click', () => toggleLighting(device))
+  lightingButtons.set(device, button)
+  lightingButtonList.appendChild(button)
+}
+
+function toggleLighting(device) {
+  const control = electrical.lightingSwitches.get(device)
+  const button = lightingButtons.get(device)
+  const isOn = control.toggle()
+  button.setAttribute('aria-pressed', String(isOn))
+  button.textContent = `${control.label} · ${isOn ? 'Nyala' : 'Mati'}`
+}
+
+const openingLeaves = wallComponents.flatMap((wall) => wall.userData.openingLeaves ?? [])
+const movingOpenings = new Set()
+let lastFrameTime
 let selectedModule = null
 let roofVisible = true
 
 function formatPosition(position) {
   return `X ${position.x.toFixed(1)} m · Z ${position.z.toFixed(1)} m`
+}
+
+function updateOpeningActions() {
+  openingActions.replaceChildren()
+  for (const leaf of selectedModule?.userData.openingLeaves ?? []) {
+    const { isOpen, label } = leaf.userData.opening
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'button'
+    button.textContent = (isOpen ? 'Tutup ' : 'Buka ') + label
+    button.addEventListener('click', () => toggleOpening(leaf))
+    openingActions.appendChild(button)
+  }
+}
+
+function toggleOpening(leaf) {
+  leaf.userData.opening.isOpen = !leaf.userData.opening.isOpen
+  const focusIndex = [...openingActions.children].indexOf(document.activeElement)
+  movingOpenings.add(leaf)
+  updateOpeningActions()
+  if (focusIndex >= 0) openingActions.children[focusIndex]?.focus()
 }
 
 function updateSelectionPanel() {
@@ -155,6 +228,7 @@ function selectModule(moduleGroup) {
     selectedModule = null
     transformControls.detach()
     updateSelectionPanel()
+    updateOpeningActions()
     return
   }
 
@@ -162,6 +236,7 @@ function selectModule(moduleGroup) {
   selectedModule.userData.dragY = selectedModule.position.y
   transformControls.attach(selectedModule)
   updateSelectionPanel()
+  updateOpeningActions()
 }
 
 const componentTypeLabels = {
@@ -173,6 +248,7 @@ const componentTypeLabels = {
   column: 'TIANG STRUKTUR',
   ringBeam: 'RING BALOK ATAS',
   roofFrame: 'RANGKA BAJA RINGAN',
+  canopy: 'KANOPI DEPAN',
   roof: 'ATAP',
 }
 const componentTypeColors = {
@@ -184,6 +260,7 @@ const componentTypeColors = {
   column: '#d0a46e',
   ringBeam: '#d6bd91',
   roofFrame: '#b9c4c8',
+  canopy: '#687984',
   roof: '#535a64',
 }
 let previousComponentType = null
@@ -212,6 +289,23 @@ for (const moduleGroup of buildingModules.values()) {
   moduleList.appendChild(button)
 }
 
+const canopyButton = moduleList.querySelector('[data-module-id="front-canopy"]')
+function updateCanopyVariant() {
+  canopy.setVariant(canopyVariant.value)
+  const isWide = canopyVariant.value === 'facade'
+  const { device, routes } = electrical.canopyLights
+  device.visible = isWide
+  routes.visible = isWide
+  const lightButton = lightingButtons.get(device)
+  lightButton.hidden = !isWide
+  lightButton.disabled = !isWide || !electrical.fixtures.visible
+  canopyButton.textContent = canopy.group.userData.label
+  canopyButton.disabled = !canopy.group.visible
+  if (selectedModule === canopy.group) selectModule(canopy.group)
+}
+canopyVariant.addEventListener('change', updateCanopyVariant)
+updateCanopyVariant()
+
 transformControls.addEventListener('objectChange', () => {
   if (!selectedModule) return
 
@@ -222,6 +316,14 @@ transformControls.addEventListener('objectChange', () => {
 })
 
 function moveToPreset(preset) {
+  electrical.fixtures.visible = preset === 'assembled'
+  for (const [device, button] of lightingButtons) {
+    button.disabled = !electrical.fixtures.visible || !device.visible
+  }
+  if (!electrical.fixtures.visible) {
+    setCeilingsVisible(false)
+    setElectricalRoutesVisible(false)
+  }
   for (const moduleGroup of buildingModules.values()) {
     movementTargets.set(
       moduleGroup.userData.moduleId,
@@ -273,17 +375,82 @@ document.querySelector('#explodeUpperStructureButton').addEventListener('click',
 
 document.querySelector('#assembleButton').addEventListener('click', () => {
   moveToPreset('assembled')
+  for (const leaf of openingLeaves) {
+    leaf.userData.opening.isOpen = false
+    movingOpenings.add(leaf)
+  }
+  updateOpeningActions()
 })
 
-roofButton.addEventListener('click', () => {
-  roofVisible = !roofVisible
+function bindGuideToggle(button, note, guides) {
+  button.addEventListener('click', () => {
+    const showGuides = button.getAttribute('aria-pressed') === 'false'
+    for (const guide of guides) guide.visible = showGuides
+    button.setAttribute('aria-pressed', String(showGuides))
+    note.hidden = !showGuides
+  })
+}
+
+bindGuideToggle(document.querySelector('#wallBeamButton'), document.querySelector('#wallBeamNote'), wallBeamGuides)
+bindGuideToggle(document.querySelector('#lintelButton'), document.querySelector('#lintelNote'), lintelGuides)
+bindGuideToggle(document.querySelector('#jambButton'), document.querySelector('#jambNote'), jambGuides)
+bindGuideToggle(document.querySelector('#windowFoundationButton'), document.querySelector('#windowFoundationNote'), windowFoundationGuides)
+
+function setRoofVisible(visible) {
+  roofVisible = visible
   roof.visible = roofVisible
+  roofFrame.visible = roofVisible || (!electrical.routes.visible && !electrical.ceilings.visible)
+  roofFrameNote.hidden = roofVisible || !roofFrame.visible
   roofButton.textContent = roofVisible ? 'Sembunyikan atap' : 'Tampilkan atap'
 
-  if (!roofVisible && selectedModule === roof) {
+  if ((!roofVisible && selectedModule === roof) || (!roofFrame.visible && selectedModule === roofFrame)) {
     selectModule(null)
   }
-})
+}
+
+roofButton.addEventListener('click', () => setRoofVisible(!roofVisible))
+
+function setCeilingsVisible(visible) {
+  if (visible && !electrical.fixtures.visible) moveToPreset('assembled')
+  electrical.ceilings.visible = visible
+  ceilingButton.setAttribute('aria-pressed', String(visible))
+  setRoofVisible(visible ? false : roofVisible)
+}
+
+function setElectricalRoutesVisible(visible) {
+  if (visible && !electrical.fixtures.visible) moveToPreset('assembled')
+  electrical.routes.visible = visible
+  electricalButton.setAttribute('aria-pressed', String(visible))
+  electricalNote.hidden = !visible
+  setRoofVisible(visible ? false : roofVisible)
+}
+
+ceilingButton.addEventListener('click', () => setCeilingsVisible(!electrical.ceilings.visible))
+electricalButton.addEventListener('click', () => setElectricalRoutesVisible(!electrical.routes.visible))
+
+const initialView = new URLSearchParams(window.location.search).get('tampilan')
+if (initialView === 'rangka-atap') {
+  setRoofVisible(false)
+} else if (initialView === 'halaman') {
+  camera.position.set(4, 10.4, 23.8)
+  orbitControls.target.set(-1.9, 1.3, 6.9)
+  orbitControls.update()
+} else if (initialView === 'kanopi') {
+  camera.position.set(2.4, 7.6, 20.5)
+  orbitControls.target.set(-1.7, 1.8, 4.4)
+  orbitControls.update()
+  lightingControls.open = true
+} else if (initialView === 'listrik' || initialView === 'plafon' || initialView === 'lampu') {
+  if (initialView === 'plafon') setCeilingsVisible(true)
+  else if (initialView === 'listrik') setElectricalRoutesVisible(true)
+  else {
+    setRoofVisible(false)
+    lightingControls.open = true
+  }
+  camera.position.set(6.3, 23, 13)
+  orbitControls.target.set(0, 1.9, -0.3)
+  orbitControls.update()
+}
 
 document.querySelector('#resetCameraButton').addEventListener('click', () => {
   camera.position.set(19, 17, 22)
@@ -296,26 +463,37 @@ const pointer = new THREE.Vector2()
 let pointerDownPosition = null
 
 renderer.domElement.addEventListener('pointerdown', (event) => {
-  pointerDownPosition = { x: event.clientX, y: event.clientY }
+  if (event.button !== 0 || !event.isPrimary) return
+  pointerDownPosition = { x: event.clientX, y: event.clientY, id: event.pointerId, gizmo: transformControls.dragging }
+})
+
+renderer.domElement.addEventListener('pointercancel', () => {
+  pointerDownPosition = null
 })
 
 renderer.domElement.addEventListener('pointerup', (event) => {
-  if (!pointerDownPosition || transformControls.dragging) return
+  const start = pointerDownPosition
+  if (!start || start.id !== event.pointerId) return
+  pointerDownPosition = null
+  if (start.gizmo || transformControls.dragging) return
 
   const movement = Math.hypot(
-    event.clientX - pointerDownPosition.x,
-    event.clientY - pointerDownPosition.y,
+    event.clientX - start.x,
+    event.clientY - start.y,
   )
 
-  pointerDownPosition = null
   if (movement > 5) return
 
   pointer.x = (event.clientX / window.innerWidth) * 2 - 1
   pointer.y = -(event.clientY / window.innerHeight) * 2 + 1
   raycaster.setFromCamera(pointer, camera)
 
-  const visibleModules = [...buildingModules.values()].filter((module) => module.visible)
-  const intersections = raycaster.intersectObjects(visibleModules, true)
+  const pickableObjects = [...buildingModules.values()].filter((module) => module.visible)
+  if (electrical.ceilings.visible) pickableObjects.push(electrical.ceilings)
+  if (electrical.fixtures.visible) {
+    pickableObjects.push(...[...electrical.lightingSwitches.keys()].filter((device) => device.visible))
+  }
+  const intersections = raycaster.intersectObjects(pickableObjects, true)
 
   if (intersections.length === 0) {
     selectModule(null)
@@ -323,11 +501,18 @@ renderer.domElement.addEventListener('pointerup', (event) => {
   }
 
   let current = intersections[0].object
+  let openingLeaf
   while (current && !current.userData.isBuildingModule) {
+    if (electrical.lightingSwitches.has(current)) {
+      toggleLighting(current)
+      return
+    }
+    if (current.userData.opening) openingLeaf = current
     current = current.parent
   }
 
   selectModule(current)
+  if (openingLeaf) toggleOpening(openingLeaf)
 })
 
 window.addEventListener('resize', () => {
@@ -337,7 +522,20 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 })
 
-function animate() {
+function animate(time) {
+  const elapsed = lastFrameTime === undefined ? 0 : Math.min((time - lastFrameTime) / 1000, 0.1)
+  lastFrameTime = time
+
+  for (const leaf of movingOpenings) {
+    const { isOpen, openAngle, axis } = leaf.userData.opening
+    const targetAngle = isOpen ? openAngle : 0
+    leaf.rotation[axis] = THREE.MathUtils.damp(leaf.rotation[axis], targetAngle, 10, elapsed)
+    if (Math.abs(leaf.rotation[axis] - targetAngle) < 0.002) {
+      leaf.rotation[axis] = targetAngle
+      movingOpenings.delete(leaf)
+    }
+  }
+
   for (const [moduleId, moduleGroup] of buildingModules) {
     if (transformControls.dragging && selectedModule === moduleGroup) continue
 

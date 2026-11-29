@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 
-import { BUILDING } from './layout.js'
+import { BUILDING, HIP_ROOF } from './layout.js'
 import { roofMaterial } from './materials.js'
 
 function createRoofMesh(vertices, indices, name) {
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vertices), 3))
-  geometry.setIndex(indices)
+  const indexed = new THREE.BufferGeometry()
+  indexed.setAttribute('position', new THREE.BufferAttribute(new Float32Array(vertices), 3))
+  indexed.setIndex(indices)
+  const geometry = indexed.toNonIndexed()
   geometry.computeVertexNormals()
 
   const mesh = new THREE.Mesh(geometry, roofMaterial)
@@ -17,66 +18,38 @@ function createRoofMesh(vertices, indices, name) {
 }
 
 export function createRoof() {
-  const sideOverhang = 0.65
-  const frontOverhang = 0.65
-  const hipRearOverhang = 0.65
-  const rearRoofLength = 3.5
-  const halfWidth = BUILDING.width / 2 + sideOverhang
-  const masterBackZ = -3
-  const mainBackZ = masterBackZ - hipRearOverhang
-  const mainFrontZ = BUILDING.frontZ + frontOverhang
-  const apexZ = (mainBackZ + mainFrontZ) / 2
-  const roofHeight = 2.35
-  const rearBackZ = masterBackZ - rearRoofLength
-  const rearFrontY = -0.5
-  const rearBackY = -0.8
-
-  // Limasan utama tetap pada elevasi 4 m dan memiliki overstek belakang 65 cm.
+  const { eaveHalfWidth, eaveBackZ, eaveFrontZ, ridgeBackZ, ridgeFrontZ } = HIP_ROOF
   const hipRoof = createRoofMesh([
-    -halfWidth, 0, mainBackZ,
-    halfWidth, 0, mainBackZ,
-    halfWidth, 0, mainFrontZ,
-    -halfWidth, 0, mainFrontZ,
-    0, roofHeight, apexZ,
+    -eaveHalfWidth, 0, eaveBackZ,
+    eaveHalfWidth, 0, eaveBackZ,
+    eaveHalfWidth, 0, eaveFrontZ,
+    -eaveHalfWidth, 0, eaveFrontZ,
+    0, BUILDING.roofRise, ridgeBackZ,
+    0, BUILDING.roofRise, ridgeFrontZ,
   ], [
-    0, 1, 4,
-    1, 2, 4,
-    2, 3, 4,
-    3, 0, 4,
-  ], 'Penutup atap limasan utama sampai kamar master')
-
-  // Atap belakang terpisah 50 cm di bawah limasan dan turun lagi 30 cm.
-  const rearShedRoof = createRoofMesh([
-    -halfWidth, rearFrontY, masterBackZ,
-    halfWidth, rearFrontY, masterBackZ,
-    halfWidth, rearBackY, rearBackZ,
-    -halfWidth, rearBackY, rearBackZ,
-  ], [
-    0, 1, 2,
-    0, 2, 3,
-  ], 'Penutup atap miring kamar belakang menuju dapur')
+    0, 4, 1,
+    1, 4, 5, 1, 5, 2,
+    2, 5, 3,
+    3, 5, 4, 3, 4, 0,
+  ], 'Penutup atap limasan empat sisi dengan bubungan pendek')
 
   const roofGroup = new THREE.Group()
-  roofGroup.name = 'Sistem atap limasan dan atap miring belakang'
+  roofGroup.name = 'Atap limasan dengan bubungan pendek'
   roofGroup.position.set(0, BUILDING.wallHeight, 0)
   roofGroup.userData = {
     moduleId: 'roof',
-    label: 'Atap limasan utama + atap miring kamar belakang',
+    label: 'Atap limasan empat sisi',
     componentType: 'roof',
     assembled: new THREE.Vector3(0, BUILDING.wallHeight, 0),
     exploded: new THREE.Vector3(0, BUILDING.wallHeight + 6, 0),
     isBuildingModule: true,
     roofZones: {
-      hipRoofZRange: [-3, BUILDING.frontZ],
-      rearShedRoofZRange: [BUILDING.backZ, -3],
-      hipEaveHeight: 4,
-      rearSurfaceHeights: [3.2, 3.5],
-      verticalLevelDifference: 0.5,
-      rearRoofLength,
-      rearSlopeDirection: 'menuju dapur / Z negatif',
+      hipRoofZRange: [BUILDING.backZ, BUILDING.frontZ],
+      hipEaveHeight: BUILDING.wallHeight,
+      ridgeZRange: [ridgeBackZ, ridgeFrontZ],
     },
   }
-  roofGroup.add(hipRoof, rearShedRoof)
+  roofGroup.add(hipRoof)
 
   return roofGroup
 }

@@ -46,15 +46,76 @@
           <button id="roofButton" class="button" type="button">
             Sembunyikan atap
           </button>
+          <button id="ceilingButton" class="button" type="button" aria-pressed="false">
+            Plafon
+          </button>
+          <button id="electricalButton" class="button" type="button" aria-pressed="false" aria-controls="electricalNote">
+            Jalur listrik
+          </button>
           <button id="resetCameraButton" class="button" type="button">
             Reset kamera
           </button>
+          <button id="wallBeamButton" class="button" type="button" aria-pressed="false" aria-controls="wallBeamNote">
+            Opsi balok pengaku tengah
+          </button>
+          <button id="lintelButton" class="button" type="button" aria-pressed="false" aria-controls="lintelNote">
+            Opsi balok lintel
+          </button>
+          <button id="jambButton" class="button" type="button" aria-pressed="false" aria-controls="jambNote">
+            Opsi kolom praktis
+          </button>
+          <button id="windowFoundationButton" class="button" type="button" aria-pressed="false" aria-controls="windowFoundationNote">
+            Opsi poer jendela tinggi
+          </button>
+          <p id="wallBeamNote" class="wall-guide-note" hidden>
+            Garis oranye menandai usulan sumbu di +2,00 m pada dua dinding samping depan. Penampang dan tulangan menunggu perhitungan.
+          </p>
+          <p id="lintelNote" class="wall-guide-note" hidden>
+            Garis biru menandai lokasi kajian lintel di atas bukaan. Tumpuan, penampang, dan tulangan menunggu perhitungan.
+          </p>
+          <p id="jambNote" class="wall-guide-note" hidden>
+            Garis hijau menandai opsi kolom praktis di sisi bukaan. Penampang, tulangan, dan sambungan menunggu perhitungan.
+          </p>
+          <p id="windowFoundationNote" class="wall-guide-note" hidden>
+            Tanda ungu menunjukkan proyeksi sisi jendela tinggi untuk kajian poer bersama atau perluasan poer. Gunakan Pisahkan pondasi untuk melihatnya.
+          </p>
+          <p id="roofFrameNote" class="wall-guide-note" hidden>
+            <strong class="roof-frame-girder">Jingga</strong> untuk kuda-kuda pemikul,
+            <strong class="roof-frame-rafters">biru muda</strong> untuk kaso anak,
+            <strong>abu-abu tipis</strong> untuk jalur reng,
+            <strong class="roof-frame-bracing">hijau</strong> untuk ikatan angin, dan
+            <strong class="roof-frame-bearing">ungu</strong> untuk titik tumpuan.
+            Profil, jumlah batang, jarak, dan sambungan menunggu perhitungan.
+          </p>
+          <p id="electricalNote" class="wall-guide-note" hidden>
+            <strong class="electrical-lighting">Jingga</strong> untuk jalur lampu dan
+            <strong class="electrical-outlets">biru</strong> untuk jalur stopkontak.
+            Plafon putih rata dengan sisi bawah ring balok. Jalur utama melewati sisi atas balok
+            dan turun ke perangkat lewat sisi dalam ruangan.
+            Skema memakai posisi bangunan saat tersusun.
+            Titik panel, penembusan dinding, dan pembagian sirkit perlu verifikasi instalatir.
+          </p>
         </div>
+
+        <label class="canopy-variant">
+          <span>Pilihan kanopi</span>
+          <select id="canopyVariant">
+            <option value="entrance">Kanopi pintu utama</option>
+            <option value="facade" selected>Kanopi selebar fasad</option>
+            <option value="none">Tanpa kanopi</option>
+          </select>
+        </label>
+
+        <details id="lightingControls" class="lighting-controls">
+          <summary>Sakelar lampu</summary>
+          <div id="lightingButtons" class="lighting-controls__buttons"></div>
+        </details>
 
         <section class="selection" aria-live="polite">
           <span class="section-label">KOMPONEN TERPILIH</span>
           <strong id="selectionName">Belum ada komponen dipilih</strong>
           <span id="selectionPosition">Klik salah satu bagian bangunan</span>
+          <div id="openingActions" class="opening-actions"></div>
         </section>
 
         <section>
@@ -66,14 +127,16 @@
           <div><dt>Lebar</dt><dd>9 m</dd></div>
           <div><dt>Panjang</dt><dd>11 m</dd></div>
           <div><dt>Tinggi dinding</dt><dd>4 m</dd></div>
-          <div><dt>Tiang struktur</dt><dd>16 unit</dd></div>
-          <div><dt>Tiang belakang</dt><dd>4 unit × tinggi 3 m</dd></div>
+          <div><dt>Tiang struktur</dt><dd>16 unit × tinggi 4 m</dd></div>
           <div><dt>Poer pondasi</dt><dd>16 unit</dd></div>
-          <div><dt>Rangka atap</dt><dd>Baja ringan</dd></div>
-          <div><dt>Atap utama</dt><dd>Limasan 4 m + overstek belakang</dd></div>
-          <div><dt>Atap belakang</dt><dd>3,50 m → 3,20 m; panjang 3,5 m</dd></div>
-          <div><dt>Ring balok atas</dt><dd>Dua tingkat, selisih 0,5 m</dd></div>
-          <div><dt>Jarak kuda-kuda</dt><dd>1 m</dd></div>
+          <div><dt>Rangka atap</dt><dd>Skema kuda-kuda, jurai, kaso anak, reng, dan ikatan angin</dd></div>
+          <div><dt>Atap</dt><dd>Limasan empat sisi, bubungan 2 m</dd></div>
+          <div><dt>Kanopi lebar</dt><dd>9 × 3 m, empat tiang, dua lampu dan talang</dd></div>
+          <div><dt>Lantai bawah kanopi</dt><dd>Beton cor 9 × 3 m</dd></div>
+          <div><dt>Jalan raya</dt><dd>Tepi jalan 2 m dari ujung kanopi</dd></div>
+          <div><dt>Overstek</dt><dd>65 cm di semua sisi</dd></div>
+          <div><dt>Ring balok atas</dt><dd>Satu elevasi, 4 m</dd></div>
+          <div><dt>Detail rangka atap</dt><dd>Profil, jarak kuda-kuda, dan sambungan menunggu perhitungan</dd></div>
           <div><dt>Modul batako</dt><dd>15 × 20 cm</dd></div>
           <div><dt>Nat mortar</dt><dd>10 mm putih</dd></div>
           <div><dt>Lapisan dinding</dt><dd>Putih, dapat dilepas</dd></div>
@@ -91,7 +154,7 @@
       <div class="viewport-help">
         <span>Drag kosong: putar kamera</span>
         <span>Scroll: zoom</span>
-        <span>Klik komponen: pilih</span>
+        <span>Klik daun pintu atau jendela untuk buka/tutup</span>
       </div>
     </main>
 
