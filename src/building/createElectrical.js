@@ -15,7 +15,7 @@ const lightingTrunkX = 0.20
 const outletTrunkX = -0.20
 const frontCeilingZ = 3
 
-const ceilingMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.86 })
+const ceilingMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false })
 const fixtureMaterial = new THREE.MeshStandardMaterial({ color: '#dddcd4', metalness: 0.22, roughness: 0.48 })
 const diffuserOffMaterial = new THREE.MeshStandardMaterial({ color: '#deded8', roughness: 0.42 })
 const diffuserOnMaterial = new THREE.MeshStandardMaterial({
@@ -246,7 +246,6 @@ function createCeilingPanel(module) {
   ceiling.name = `Plafon ${module.label}`
   ceiling.rotation.x = -Math.PI / 2
   ceiling.position.set(x, beamSoffitY, z)
-  ceiling.receiveShadow = true
   return ceiling
 }
 
