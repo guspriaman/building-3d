@@ -25,6 +25,8 @@ import { createRoof } from './building/createRoof.js'
 import { BUILDING, MODULES } from './building/layout.js'
 
 const app = document.querySelector('#app')
+const sidebarPanel = document.querySelector('#sidebarPanel')
+const menuToggle = document.querySelector('#menuToggle')
 const selectionName = document.querySelector('#selectionName')
 const selectionPosition = document.querySelector('#selectionPosition')
 const moduleList = document.querySelector('#moduleList')
@@ -38,6 +40,22 @@ const canopyVariant = document.querySelector('#canopyVariant')
 const lightingControls = document.querySelector('#lightingControls')
 const lightingButtonList = document.querySelector('#lightingButtons')
 
+function setSidebarOpen(isOpen) {
+  const restoreFocus = !isOpen && sidebarPanel.contains(document.activeElement)
+  sidebarPanel.hidden = !isOpen
+  menuToggle.setAttribute('aria-expanded', String(isOpen))
+  const label = isOpen ? 'Tutup menu' : 'Buka menu'
+  menuToggle.setAttribute('aria-label', label)
+  menuToggle.title = label
+  if (restoreFocus) menuToggle.focus()
+}
+
+menuToggle.addEventListener('click', () => setSidebarOpen(sidebarPanel.hidden))
+app.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || event.key !== 'Escape' || sidebarPanel.hidden) return
+  setSidebarOpen(false)
+})
+
 const scene = new THREE.Scene()
 scene.background = new THREE.Color('#9fbab4')
 scene.fog = new THREE.Fog('#9fbab4', 32, 74)
@@ -49,6 +67,13 @@ const camera = new THREE.PerspectiveCamera(
   160,
 )
 camera.position.set(19, 17, 22)
+updateCameraViewport()
+
+function updateCameraViewport() {
+  camera.aspect = window.innerWidth / window.innerHeight
+  camera.zoom = Math.min(1, camera.aspect / 1.05)
+  camera.updateProjectionMatrix()
+}
 
 const renderer = new THREE.WebGLRenderer({ antialias: true })
 renderer.setSize(window.innerWidth, window.innerHeight)
@@ -429,15 +454,16 @@ ceilingButton.addEventListener('click', () => setCeilingsVisible(!electrical.cei
 electricalButton.addEventListener('click', () => setElectricalRoutesVisible(!electrical.routes.visible))
 
 const initialView = new URLSearchParams(window.location.search).get('tampilan')
+const portraitViewport = camera.aspect < 1
 if (initialView === 'rangka-atap') {
   setRoofVisible(false)
 } else if (initialView === 'halaman') {
   camera.position.set(4, 10.4, 23.8)
-  orbitControls.target.set(-1.9, 1.3, 6.9)
+  orbitControls.target.set(portraitViewport ? 0 : -1.9, 1.3, 6.9)
   orbitControls.update()
 } else if (initialView === 'kanopi') {
   camera.position.set(2.4, 7.6, 20.5)
-  orbitControls.target.set(-1.7, 1.8, 4.4)
+  orbitControls.target.set(portraitViewport ? 0 : -1.7, 1.8, 4.4)
   orbitControls.update()
   lightingControls.open = true
 } else if (initialView === 'listrik' || initialView === 'plafon' || initialView === 'lampu') {
@@ -516,8 +542,7 @@ renderer.domElement.addEventListener('pointerup', (event) => {
 })
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight
-  camera.updateProjectionMatrix()
+  updateCameraViewport()
   renderer.setSize(window.innerWidth, window.innerHeight)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
 })

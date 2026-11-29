@@ -11,7 +11,16 @@
   </head>
   <body>
     <main id="app">
-      <aside class="panel" aria-label="Kontrol bangunan 3D">
+      <button id="menuToggle" class="menu-toggle" type="button" aria-controls="sidebarPanel"
+        aria-expanded="true" aria-label="Tutup menu" title="Tutup menu">
+        <span class="menu-toggle__icon" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </button>
+
+      <aside id="sidebarPanel" class="panel" aria-label="Kontrol bangunan 3D">
         <div class="brand">
           <span class="brand__eyebrow">3D BUILDING PLANNER</span>
           <h1>Rumah Modular 9 × 11 m</h1>
