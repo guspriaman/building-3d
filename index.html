@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Penyusun bangunan 3D modular berukuran 9 × 11 meter"
+    />
+    <title>Modular Building 3D</title>
+  </head>
+  <body>
+    <main id="app">
+      <aside class="panel" aria-label="Kontrol bangunan 3D">
+        <div class="brand">
+          <span class="brand__eyebrow">3D BUILDING PLANNER</span>
+          <h1>Rumah Modular 9 × 11 m</h1>
+          <p>
+            Pilih lantai, dinding, tiang, atau atap lalu geser dengan panah merah
+            dan biru.
+          </p>
+        </div>
+
+        <div class="actions">
+          <button id="explodeButton" class="button button--primary" type="button">
+            Pecah semua
+          </button>
+          <button id="explodeWallsButton" class="button" type="button">
+            Pisahkan dinding
+          </button>
+          <button id="explodeWallFinishButton" class="button" type="button">
+            Lepas lapisan putih
+          </button>
+          <button id="explodeColumnsButton" class="button" type="button">
+            Pisahkan tiang
+          </button>
+          <button id="explodeFoundationsButton" class="button" type="button">
+            Pisahkan pondasi
+          </button>
+          <button id="explodeUpperStructureButton" class="button" type="button">
+            Pisahkan rangka atas
+          </button>
+          <button id="assembleButton" class="button" type="button">
+            Susun kembali
+          </button>
+          <button id="roofButton" class="button" type="button">
+            Sembunyikan atap
+          </button>
+          <button id="resetCameraButton" class="button" type="button">
+            Reset kamera
+          </button>
+        </div>
+
+        <section class="selection" aria-live="polite">
+          <span class="section-label">KOMPONEN TERPILIH</span>
+          <strong id="selectionName">Belum ada komponen dipilih</strong>
+          <span id="selectionPosition">Klik salah satu bagian bangunan</span>
+        </section>
+
+        <section>
+          <span class="section-label">DAFTAR KOMPONEN</span>
+          <div id="moduleList" class="module-list"></div>
+        </section>
+
+        <dl class="specification">
+          <div><dt>Lebar</dt><dd>9 m</dd></div>
+          <div><dt>Panjang</dt><dd>11 m</dd></div>
+          <div><dt>Tinggi dinding</dt><dd>4 m</dd></div>
+          <div><dt>Tiang struktur</dt><dd>16 unit</dd></div>
+          <div><dt>Tiang belakang</dt><dd>4 unit × tinggi 3 m</dd></div>
+          <div><dt>Poer pondasi</dt><dd>16 unit</dd></div>
+          <div><dt>Rangka atap</dt><dd>Baja ringan</dd></div>
+          <div><dt>Atap utama</dt><dd>Limasan 4 m + overstek belakang</dd></div>
+          <div><dt>Atap belakang</dt><dd>3,50 m → 3,20 m; panjang 3,5 m</dd></div>
+          <div><dt>Ring balok atas</dt><dd>Dua tingkat, selisih 0,5 m</dd></div>
+          <div><dt>Jarak kuda-kuda</dt><dd>1 m</dd></div>
+          <div><dt>Modul batako</dt><dd>15 × 20 cm</dd></div>
+          <div><dt>Nat mortar</dt><dd>10 mm putih</dd></div>
+          <div><dt>Lapisan dinding</dt><dd>Putih, dapat dilepas</dd></div>
+          <div><dt>Dinding belakang</dt><dd>Dinding dapur putih</dd></div>
+          <div><dt>Ventilasi depan</dt><dd>Tinggi 20 cm, jarak 30 cm</dd></div>
+          <div><dt>Grid pergeseran</dt><dd>0,5 m</dd></div>
+        </dl>
+
+        <p class="structural-note">
+          Model struktur konseptual. Dimensi konstruksi wajib diverifikasi
+          insinyur berdasarkan tanah, lokasi gempa, angin, dan beban aktual.
+        </p>
+      </aside>
+
+      <div class="viewport-help">
+        <span>Drag kosong: putar kamera</span>
+        <span>Scroll: zoom</span>
+        <span>Klik komponen: pilih</span>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
