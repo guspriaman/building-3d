@@ -2,11 +2,15 @@ import * as THREE from 'three'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
-import { BUILDING, COLUMN_GRID_X, HIP_ROOF } from './layout.js'
+import { BUILDING, COLUMN_GRID_X, COLUMN_GRID_Z, HIP_ROOF } from './layout.js'
 import {
+  apronMaterial,
+  asphaltMaterial,
   batakoMaterial,
   beddingMaterial,
+  canopyCoverMaterial,
   clerestoryFrameMaterial,
   columnMaterial,
   doorFrameMaterial,
@@ -22,6 +26,7 @@ import {
   furnitureWoodMaterial,
   glassMaterial,
   glazingGasketMaterial,
+  mapBoxSurface,
   mattressMaterial,
   mortarMaterial,
   sofaMaterial,
@@ -32,12 +37,15 @@ import {
   windowHardwareMaterial,
 } from './materials.js'
 
-function addBox(group, { width, height, depth, x = 0, y = 0, z = 0, material }) {
-  const geometry = new THREE.BoxGeometry(width, height, depth)
+function addBox(group, { width, height, depth, x = 0, y = 0, z = 0, material, radius = 0 }) {
+  const geometry = radius
+    ? new RoundedBoxGeometry(width, height, depth, 3, radius)
+    : new THREE.BoxGeometry(width, height, depth)
+  if (!radius) mapBoxSurface(geometry, material, width, height, depth)
   const mesh = new THREE.Mesh(geometry, material)
 
   mesh.position.set(x, y, z)
-  mesh.castShadow = true
+  mesh.castShadow = material !== glassMaterial
   mesh.receiveShadow = true
   group.add(mesh)
 
@@ -191,6 +199,7 @@ function makeRearWallWhite(group) {
 
 const wallFinishThickness = 0.018
 const batakoFaceProjection = 0.003
+const skirtingMaterial = new THREE.MeshStandardMaterial({ color: '#d7d3c9', roughness: 0.71 })
 
 function createWallFinishComponent(wall) {
   const group = createComponent({
@@ -202,8 +211,13 @@ function createWallFinishComponent(wall) {
   })
   const finishThickness = wallFinishThickness
   const batakoProjection = wall.userData.usesExistingKitchenWall ? 0 : batakoFaceProjection
+  const wallId = wall.userData.moduleId
+  const outside = wallId === 'wall-front-facade' || wallId.startsWith('wall-right-') ? 1
+    : wallId.startsWith('wall-back-') || wallId.startsWith('wall-left-') ? -1 : 0
 
   for (const panel of wall.userData.wallFinishPanels ?? []) {
+    const alongX = panel.orientation === 'x'
+    const closerToFloor = panel.y - panel.height / 2 < 0.06
     if (panel.orientation === 'x') {
       const faceOffset = panel.depth / 2 + batakoProjection + finishThickness / 2
 
@@ -231,6 +245,21 @@ function createWallFinishComponent(wall) {
           z: panel.z,
           material: whitePlasterMaterial,
         })
+      }
+    }
+    if (closerToFloor) {
+      const offset = (alongX ? panel.depth : panel.width) / 2 + batakoProjection + finishThickness + 0.0075
+      for (const direction of [-1, 1]) {
+        if (direction === outside) continue
+        addBox(group, {
+          width: alongX ? panel.width : 0.015,
+          height: 0.076,
+          depth: alongX ? 0.015 : panel.depth,
+          x: panel.x + (alongX ? 0 : direction * offset),
+          y: finishedFloorHeight + 0.038,
+          z: panel.z + (alongX ? direction * offset : 0),
+          material: skirtingMaterial,
+        }).name = 'Lis bawah dinding'
       }
     }
   }
@@ -354,9 +383,9 @@ function addDoorLeaf(assembly, { label, left, right, height, hingeSide, outward 
   return pivot
 }
 
-function recordOpeningHead(wall, { x = 0, z = 0, y, width, angle = 0, highWindow = false }) {
+function recordOpeningHead(wall, { x = 0, z = 0, y, width, angle = 0, highWindow = false, kind, bottom, openingTop }) {
   const heads = wall.userData.openingHeads ??= []
-  heads.push({ x, z, y, width, alongZ: Math.abs(Math.sin(angle)) > 0.5, highWindow })
+  heads.push({ x, z, y, width, alongZ: Math.abs(Math.sin(angle)) > 0.5, highWindow, kind, bottom, openingTop })
 }
 
 function addDoorAssembly(wall, { x = 0, z = 0, angle = 0, width, height, hingeSide = -1, double = false, archHeight, label, exterior = false, outward = false, ventilationHeight = 0 }) {
@@ -370,7 +399,8 @@ function addDoorAssembly(wall, { x = 0, z = 0, angle = 0, width, height, hingeSi
   const clearEdge = width / 2 - jamb - reveal
   const head = archHeight ?? height
   const frameHeight = head + ventilationHeight
-  recordOpeningHead(wall, { x, z, y: height + ventilationHeight, width, angle })
+  recordOpeningHead(wall, { x, z, y: height + ventilationHeight, width, angle,
+    kind: 'door', bottom: 0, openingTop: height })
   for (const side of [-1, 1]) {
     const jambX = side * (width - jamb) / 2
     addBox(assembly, { width: jamb, height: frameHeight, depth: 0.145, x: jambX, y: frameHeight / 2, material: doorFrameMaterial })
@@ -422,6 +452,8 @@ function addDoorAssembly(wall, { x = 0, z = 0, angle = 0, width, height, hingeSi
     : [addDoorLeaf(assembly, { label, left: -clearEdge, right: clearEdge, height: leafHeight, hingeSide, outward, archHeight })]
   const openingLeaves = wall.userData.openingLeaves ??= []
   openingLeaves.push(...leaves)
+  const passages = wall.userData.passages ??= []
+  passages.push({ assembly, clearWidth: clearEdge * 2, leaves })
 }
 
 function addWindowSashGlazing(sash, { width, height, rows, material }) {
@@ -516,7 +548,8 @@ function addWindowHardware(frame, pivot, sash, { hingeSide, topHung, width, heig
 
 function addDetailedWindow(wall, { x = 0, y, angle = 0, width, height, columns, rows, material = frameMaterial }) {
   const topHung = rows === 1
-  recordOpeningHead(wall, { x, y: y + height / 2, width, angle, highWindow: topHung })
+  recordOpeningHead(wall, { x, y: y + height / 2, width, angle, highWindow: topHung,
+    kind: 'window', bottom: y - height / 2, openingTop: y + height / 2 })
   const group = new THREE.Group()
   group.position.set(x, y, 0)
   group.rotation.y = angle
@@ -568,7 +601,8 @@ function addDetailedWindow(wall, { x = 0, y, angle = 0, width, height, columns, 
 
 function addHorizontalFrontVentilation(group, { centerX, centerY, width, frontZ }) {
   const height = 0.2
-  recordOpeningHead(group, { x: centerX, z: frontZ, y: centerY + height / 2, width })
+  recordOpeningHead(group, { x: centerX, z: frontZ, y: centerY + height / 2, width,
+    kind: 'vent', bottom: centerY - height / 2, openingTop: centerY + height / 2 })
   const frameThickness = 0.035
   const faceZ = frontZ + 0.12
 
@@ -1273,17 +1307,17 @@ export function addOpeningJambGuides(walls, wallFinishes) {
     { color: '#007559', label: 'Lokasi kajian kolom praktis bukaan' })
 }
 
-const columnGridZ = [BUILDING.frontZ, 1, -3, BUILDING.backZ]
+const columnGridZ = COLUMN_GRID_Z
+const gridCode = (column, row) => `${'ABCD'[column]}${row + 1}`
 const columnPlinthSize = BUILDING.columnSize + 0.12
 
 export function createColumnComponents() {
   const columns = []
-  const letters = ['A', 'B', 'C', 'D']
   const size = BUILDING.columnSize
 
   for (const [rowIndex, z] of columnGridZ.entries()) {
     for (const [columnIndex, x] of COLUMN_GRID_X.entries()) {
-      const code = `${letters[columnIndex]}${rowIndex + 1}`
+      const code = gridCode(columnIndex, rowIndex)
       const columnHeight = BUILDING.wallHeight
       const group = createComponent({
         id: `column-${code.toLowerCase()}`,
@@ -1325,11 +1359,10 @@ export function createColumnComponents() {
 
 export function createFoundationComponents() {
   const foundations = []
-  const letters = ['A', 'B', 'C', 'D']
 
   for (const [rowIndex, z] of columnGridZ.entries()) {
     for (const [columnIndex, x] of COLUMN_GRID_X.entries()) {
-      const code = `${letters[columnIndex]}${rowIndex + 1}`
+      const code = gridCode(columnIndex, rowIndex)
       const group = createComponent({
         id: `foundation-${code.toLowerCase()}`,
         label: `Poer dan pedestal pondasi ${code}`,
@@ -1339,6 +1372,7 @@ export function createFoundationComponents() {
       })
 
       group.userData.exploded.y = 0.75
+      group.userData.gridCode = code
       group.userData.preliminarySpecification = 'Poer konseptual 1,0 × 1,0 × 0,30 m'
 
       addBox(group, {
@@ -1403,11 +1437,16 @@ export function addWindowFoundationGuides(walls, foundations) {
 }
 
 function addStructuralGridBeams(group, beamHeight, beamWidth, material) {
-  for (const z of columnGridZ) {
+  function nameBeam(mesh, axis, from, to, span) {
+    mesh.userData.sloof = { axis, from, to, span }
+    mesh.name = `Sloof ${from}–${to}`
+  }
+
+  for (const [row, z] of columnGridZ.entries()) {
     for (let index = 1; index < COLUMN_GRID_X.length; index += 1) {
       const startX = COLUMN_GRID_X[index - 1]
       const endX = COLUMN_GRID_X[index]
-      addBox(group, {
+      const mesh = addBox(group, {
         width: endX - startX,
         height: beamHeight,
         depth: beamWidth,
@@ -1415,14 +1454,15 @@ function addStructuralGridBeams(group, beamHeight, beamWidth, material) {
         z,
         material,
       })
+      nameBeam(mesh, 'x', gridCode(index - 1, row), gridCode(index, row), endX - startX)
     }
   }
 
-  for (const x of COLUMN_GRID_X) {
+  for (const [column, x] of COLUMN_GRID_X.entries()) {
     for (let index = 1; index < columnGridZ.length; index += 1) {
       const frontZ = columnGridZ[index - 1]
       const backZ = columnGridZ[index]
-      addBox(group, {
+      const mesh = addBox(group, {
         width: beamWidth,
         height: beamHeight,
         depth: frontZ - backZ,
@@ -1430,6 +1470,7 @@ function addStructuralGridBeams(group, beamHeight, beamWidth, material) {
         z: (frontZ + backZ) / 2,
         material,
       })
+      nameBeam(mesh, 'z', gridCode(column, index - 1), gridCode(column, index), frontZ - backZ)
     }
   }
 }
@@ -1570,11 +1611,10 @@ export function createFrontSite() {
   group.name = 'Halaman depan dan jalan raya'
 
   const apronCenter = canopyProjection / 2
-  const concrete = new THREE.MeshStandardMaterial({ color: '#bdbab2', roughness: 0.93 })
   const joint = new THREE.MeshStandardMaterial({ color: '#a7a49e', roughness: 0.95 })
   const slabThickness = 0.16
   const slabGeometry = createFrontPanelGeometry(BUILDING.width, 0, canopyProjection, columnPlinthSize / 2 + 0.01, slabThickness)
-  const slab = new THREE.Mesh(slabGeometry, concrete)
+  const slab = new THREE.Mesh(slabGeometry, apronMaterial)
   slab.name = 'Lantai beton cor bawah kanopi'
   slab.position.set(0, apronFinishY(0) - slabThickness, canopyFacadeZ)
   slab.castShadow = slab.receiveShadow = true
@@ -1597,10 +1637,9 @@ export function createFrontSite() {
   const roadTopY = BUILDING.groundY + 0.035
   const roadThickness = 0.065
   const roadCenter = roadNearZ + roadWidth / 2
-  const asphalt = new THREE.MeshStandardMaterial({ color: '#55585b', roughness: 0.99 })
   const road = addBox(group, {
     width: roadLength, height: roadThickness, depth: roadWidth,
-    y: roadTopY - roadThickness / 2, z: roadCenter, material: asphalt,
+    y: roadTopY - roadThickness / 2, z: roadCenter, material: asphaltMaterial,
   })
   road.name = 'Jalan raya di depan rumah'
   road.castShadow = false
@@ -1664,7 +1703,6 @@ function createCanopyParts({ width, postX, fasciaHeight, beamHeight, rafterCount
     ? BUILDING.wallHeight - 0.085 + canopySlope * (HIP_ROOF.eaveFrontZ - canopyFacadeZ)
     : finishedFloorHeight + 3
 
-  const coverMaterial = new THREE.MeshStandardMaterial({ color: '#58646d', roughness: 0.5, metalness: 0.25 })
   const seamMaterial = new THREE.MeshStandardMaterial({ color: '#75828a', roughness: 0.47, metalness: 0.22 })
   const coverThickness = 0.035
   const rafterHeight = 0.09
@@ -1683,7 +1721,7 @@ function createCanopyParts({ width, postX, fasciaHeight, beamHeight, rafterCount
   const columnEdge = (raised ? BUILDING.upperColumnHeadSize : BUILDING.columnSize) / 2 + 0.015
   const columnSetback = columnEdge - (canopyFacadeZ - BUILDING.frontZ)
   const coverGeometry = createFrontPanelGeometry(width, rearDepth, roofEnd, columnEdge, coverThickness)
-  const cover = new THREE.Mesh(coverGeometry, coverMaterial)
+  const cover = new THREE.Mesh(coverGeometry, canopyCoverMaterial)
   cover.name = 'Penutup kanopi miring'
   cover.position.y = roofY(0) - coverThickness
   cover.castShadow = true
@@ -1735,6 +1773,13 @@ function createCanopyParts({ width, postX, fasciaHeight, beamHeight, rafterCount
         y: baseY + baseHeight / 2, z, material: frameMaterial,
       })
       slopeMeshAlongZ(base, apronSlope)
+      for (const dx of [-0.082, 0.082]) {
+        for (const dz of [-0.082, 0.082]) {
+          const bolt = addHardware(group, new THREE.CylinderGeometry(0.011, 0.013, 0.014, 6),
+            x + dx, apronFinishY(z + dz) + baseHeight + 0.006, z + dz, windowHardwareMaterial)
+          bolt.name = 'Detail visual baut pelat dudukan kanopi'
+        }
+      }
       addCanopyPart(`Tiang kanopi ${row} ${side}`, {
         width: 0.12, height: postTop - baseTop, depth: 0.12, x,
         y: (baseTop + postTop) / 2, z, material: frameMaterial,
@@ -1964,6 +2009,7 @@ function createBed(width, length, isMaster) {
     height: 0.26,
     depth: length,
     y: 0.43,
+    radius: 0.045,
     material: mattressMaterial,
   })
   addBox(group, {
@@ -1980,8 +2026,13 @@ function createBed(width, length, isMaster) {
     depth: length * 0.48,
     y: 0.61,
     z: length * 0.24,
+    radius: 0.022,
     material: beddingMaterial,
   })
+  addBox(group, {
+    width: width - 0.08, height: 0.031, depth: 0.095,
+    y: 0.651, z: length * 0.025, material: beddingMaterial, radius: 0.013,
+  }).name = 'Lipatan selimut'
 
   const pillowCount = isMaster ? 2 : 1
   for (let index = 0; index < pillowCount; index += 1) {
@@ -1993,6 +2044,7 @@ function createBed(width, length, isMaster) {
       x: pillowX,
       y: 0.63,
       z: -length / 2 + 0.32,
+      radius: 0.054,
       material: mattressMaterial,
     })
   }
@@ -2132,8 +2184,17 @@ function addDesktopComputer(workstation) {
   addBox(workstation, {
     width: 0.43, height: 0.024, depth: 0.13, x: -0.04, y: 0.812, z: -0.135, material: furnitureDarkMaterial,
   }).name = 'Papan ketik'
+  const keyMaterial = new THREE.MeshStandardMaterial({ color: '#434748', roughness: 0.78 })
+  const keys = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.004, 0.014), keyMaterial, 70)
+  keys.name = 'Tombol papan ketik'
+  const key = new THREE.Matrix4()
+  for (let index = 0; index < keys.count; index += 1) {
+    key.makeTranslation(-0.222 + index % 14 * 0.0276, 0.825, -0.177 + Math.floor(index / 14) * 0.019)
+    keys.setMatrixAt(index, key)
+  }
+  workstation.add(keys)
   addBox(workstation, {
-    width: 0.064, height: 0.032, depth: 0.102, x: -0.36, y: 0.816, z: -0.135, material: furnitureDarkMaterial,
+    width: 0.064, height: 0.032, depth: 0.102, x: -0.36, y: 0.816, z: -0.135, material: furnitureDarkMaterial, radius: 0.012,
   }).name = 'Tetikus'
 }
 
@@ -2158,6 +2219,17 @@ function createOpenOfficeShelves() {
       material: furnitureWoodMaterial,
     })
   }
+  const covers = ['#395253', '#a27a5a', '#8c8f6c', '#897470', '#67717a'].map((color) =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.86 }))
+  for (const [row, y] of [0.11, 0.54, 0.97].entries()) {
+    for (let i = 0; i < 5; i += 1) {
+      const h = 0.16 + (row * 3 + i * 7) % 10 * 0.013
+      const x = (row % 2 ? 0.10 : -0.38) + i * 0.056
+      const volume = addBox(group, { width: 0.047, height: h, depth: 0.16, x, y: y + 0.015 + h / 2,
+        z: -0.016, material: covers[(row + i) % covers.length], radius: 0.003 })
+      volume.name = 'Buku dan map di rak ruang kerja'
+    }
+  }
 
   return group
 }
@@ -2177,18 +2249,23 @@ function addOfficeFurniture(group) {
 function createLivingRoomSofa(name) {
   const sofa = new THREE.Group()
   sofa.name = name
-  const upholstery = new THREE.MeshStandardMaterial({ color: '#69786b', roughness: 0.94 })
-  addBox(sofa, { width: 2.16, height: 0.25, depth: 0.77, y: 0.19, material: upholstery })
-  addBox(sofa, { width: 2.16, height: 0.40, depth: 0.15, y: 0.49, z: -0.31, material: upholstery })
+  addBox(sofa, { width: 2.16, height: 0.25, depth: 0.77, y: 0.19, material: sofaMaterial, radius: 0.035 })
+  addBox(sofa, { width: 2.16, height: 0.40, depth: 0.15, y: 0.49, z: -0.31, material: sofaMaterial, radius: 0.035 })
   for (const x of [-0.94, 0.94]) {
-    addBox(sofa, { width: 0.19, height: 0.24, depth: 0.77, x, y: 0.415, material: upholstery })
+    addBox(sofa, { width: 0.19, height: 0.24, depth: 0.77, x, y: 0.415, material: sofaMaterial, radius: 0.042 })
     for (const z of [-0.28, 0.28]) {
       addBox(sofa, { width: 0.085, height: 0.065, depth: 0.085, x, y: 0.0325, z, material: furnitureDarkMaterial })
     }
   }
   for (const x of [-0.56, 0, 0.56]) {
-    addBox(sofa, { width: 0.546, height: 0.105, depth: 0.55, x, y: 0.35, z: 0.085, material: upholstery })
-    addBox(sofa, { width: 0.546, height: 0.285, depth: 0.12, x, y: 0.495, z: -0.207, material: upholstery })
+    addBox(sofa, { width: 0.546, height: 0.105, depth: 0.55, x, y: 0.35, z: 0.085, material: sofaMaterial, radius: 0.035 })
+    addBox(sofa, { width: 0.546, height: 0.285, depth: 0.12, x, y: 0.495, z: -0.207, material: sofaMaterial, radius: 0.043 })
+  }
+  for (const [x, fill, angle] of [[-0.72, mattressMaterial, -0.22], [0.72, beddingMaterial, 0.18]]) {
+    const pillow = addBox(sofa, { width: 0.28, height: 0.28, depth: 0.12, x, y: 0.531, z: -0.07,
+      material: fill, radius: 0.037 })
+    pillow.name = 'Bantal sofa'
+    pillow.rotation.set(-0.19, angle, angle)
   }
   return sofa
 }
@@ -2320,6 +2397,7 @@ export function createBuildingModule(module) {
   addGrayTileFloor(group, module)
 
   addFurnitureForModule(group, module)
+  group.userData.furniture = group.children.filter((child) => child.isGroup)
 
   return group
 }

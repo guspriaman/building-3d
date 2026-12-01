@@ -1,8 +1,8 @@
 import * as THREE from 'three'
 
 export const wallMaterial = new THREE.MeshStandardMaterial({
-  color: '#e7e4dd',
-  roughness: 0.72,
+  color: '#efede9',
+  roughness: 0.86,
   metalness: 0.02,
 })
 
@@ -20,7 +20,7 @@ export const mortarMaterial = new THREE.MeshStandardMaterial({
 })
 
 export const whitePlasterMaterial = new THREE.MeshStandardMaterial({
-  color: '#f4f3ee',
+  color: '#f7f8ff',
   roughness: 0.9,
   metalness: 0,
 })
@@ -56,12 +56,14 @@ export const clerestoryFrameMaterial = new THREE.MeshStandardMaterial({
 })
 
 export const glassMaterial = new THREE.MeshPhysicalMaterial({
-  color: '#8cc6d0',
-  roughness: 0.12,
-  metalness: 0.05,
-  transmission: 0.12,
+  color: '#a1bdc1',
+  roughness: 0.09,
+  metalness: 0.30,
+  clearcoat: 0.75,
+  clearcoatRoughness: 0.11,
   transparent: true,
-  opacity: 0.83,
+  opacity: 0.33,
+  depthWrite: false,
 })
 
 export const glazingGasketMaterial = new THREE.MeshStandardMaterial({
@@ -104,21 +106,21 @@ function createWoodGrain() {
 const woodGrain = createWoodGrain()
 
 export const doorMaterial = new THREE.MeshStandardMaterial({
-  color: '#9a542f',
+  color: '#c5ae9c',
   map: woodGrain,
   roughness: 0.5,
   metalness: 0.02,
 })
 
 export const doorPanelMaterial = new THREE.MeshStandardMaterial({
-  color: '#ad6c43',
+  color: '#d3c0ae',
   map: woodGrain,
   roughness: 0.46,
   metalness: 0.01,
 })
 
 export const doorFrameMaterial = new THREE.MeshStandardMaterial({
-  color: '#542711',
+  color: '#8d7564',
   roughness: 0.58,
   metalness: 0.01,
 })
@@ -130,7 +132,7 @@ export const doorHardwareMaterial = new THREE.MeshStandardMaterial({
 })
 
 export const furnitureWoodMaterial = new THREE.MeshStandardMaterial({
-  color: '#8a5635',
+  color: '#c2ae9c',
   roughness: 0.62,
   metalness: 0.015,
 })
@@ -142,7 +144,7 @@ export const furnitureDarkMaterial = new THREE.MeshStandardMaterial({
 })
 
 export const sofaMaterial = new THREE.MeshStandardMaterial({
-  color: '#466b68',
+  color: '#c0c8c4',
   roughness: 0.9,
   metalness: 0,
 })
@@ -154,7 +156,7 @@ export const mattressMaterial = new THREE.MeshStandardMaterial({
 })
 
 export const beddingMaterial = new THREE.MeshStandardMaterial({
-  color: '#8faea4',
+  color: '#a1b6ac',
   roughness: 0.88,
   metalness: 0,
 })
@@ -166,20 +168,79 @@ export const floorGroutMaterial = new THREE.MeshStandardMaterial({
 })
 
 export const floorTileMaterial = new THREE.MeshStandardMaterial({
-  color: '#aeb2b4',
-  roughness: 0.58,
+  color: '#e3e2df',
+  roughness: 0.53,
   metalness: 0.025,
 })
 
 export const floorTileAlternateMaterial = new THREE.MeshStandardMaterial({
-  color: '#a6aaac',
-  roughness: 0.6,
+  color: '#dedfdd',
+  roughness: 0.55,
   metalness: 0.02,
 })
 
 export const roofMaterial = new THREE.MeshStandardMaterial({
-  color: '#3c4148',
-  roughness: 0.76,
-  metalness: 0.06,
+  color: '#555d65',
+  roughness: 0.52,
+  metalness: 0.22,
   side: THREE.DoubleSide,
 })
+
+export const lawnMaterial = new THREE.MeshStandardMaterial({ color: '#c2c6ae', roughness: 0.97 })
+export const asphaltMaterial = new THREE.MeshStandardMaterial({ color: '#c5c6c2', roughness: 0.96 })
+export const apronMaterial = new THREE.MeshStandardMaterial({ color: '#d3cabe', roughness: 0.92 })
+export const ceilingMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94 })
+export const canopyCoverMaterial = new THREE.MeshStandardMaterial({ color: '#737d84', roughness: 0.52, metalness: 0.26 })
+
+const textureSurfaces = [
+  { materials: [wallMaterial, whitePlasterMaterial], scale: 1.45, relief: 0.011 },
+  { materials: [apronMaterial, batakoMaterial, columnMaterial, foundationMaterial, structuralBeamMaterial, sillMaterial, mortarMaterial], scale: 1.28, relief: 0.015 },
+  { materials: [floorTileMaterial, floorTileAlternateMaterial], scale: 1.06, relief: 0.006 },
+  { materials: [doorMaterial, doorPanelMaterial, doorFrameMaterial, furnitureWoodMaterial, clerestoryFrameMaterial], scale: 1.43, relief: 0.008 },
+  { materials: [mattressMaterial, beddingMaterial], scale: 0.56, relief: 0.0035, repeat: 1.8 },
+  { materials: [roofMaterial, canopyCoverMaterial], scale: 1.28, relief: 0.006 },
+  { materials: [lawnMaterial], scale: 0.85, relief: 0.009 },
+  { materials: [asphaltMaterial], scale: 0.95, relief: 0.005 },
+  { materials: [sofaMaterial], scale: 0.72, relief: 0.0045, repeat: 1.75 },
+]
+const reliefOnly = new Set([batakoMaterial, mortarMaterial, roofMaterial, canopyCoverMaterial])
+
+for (const { materials, scale } of textureSurfaces) {
+  for (const material of materials) material.userData.repeatMeters = scale
+}
+
+export function mapBoxSurface(geometry, material, width, height, depth) {
+  const scale = material.userData.repeatMeters
+  if (!scale) return
+  const uv = geometry.getAttribute('uv')
+  const sizes = [[depth, height], [width, depth], [width, height]]
+  for (let i = 0; i < uv.count; i += 1) {
+    const [u, v] = sizes[Math.floor(i / 8)]
+    uv.setXY(i, uv.getX(i) * u / scale, uv.getY(i) * v / scale)
+  }
+}
+
+export async function loadBuildingSurfaces(renderer) {
+  const url = new URL('./assets/building-surfaces.webp', import.meta.url).href
+  const atlas = await new THREE.ImageLoader().loadAsync(url)
+  const size = Math.floor(atlas.width / 3)
+  for (const [index, surface] of textureSurfaces.entries()) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = size - 4
+    canvas.getContext('2d').drawImage(atlas, index % 3 * size + 2, Math.floor(index / 3) * size + 2,
+      size - 4, size - 4, 0, 0, canvas.width, canvas.height)
+    const albedo = new THREE.CanvasTexture(canvas)
+    albedo.colorSpace = THREE.SRGBColorSpace
+    albedo.wrapS = albedo.wrapT = THREE.MirroredRepeatWrapping
+    albedo.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+    albedo.repeat.setScalar(surface.repeat ?? 1)
+    const bump = albedo.clone()
+    bump.colorSpace = THREE.NoColorSpace
+    for (const material of surface.materials) {
+      if (!reliefOnly.has(material)) material.map = albedo
+      material.bumpMap = bump
+      material.bumpScale = surface.relief
+      material.needsUpdate = true
+    }
+  }
+}

@@ -20,6 +20,65 @@
         </span>
       </button>
 
+      <nav class="walk-toolbar" aria-label="Mode tampilan 3D">
+        <div class="view-mode-buttons">
+          <button id="section-toggle" class="button walk-entry" type="button" aria-pressed="false" aria-controls="section-controls">Potongan &amp; Ukur</button>
+          <button id="walk-toggle" class="button button--primary walk-entry" type="button" aria-pressed="false" aria-controls="walk-controls">Jelajah rumah</button>
+        </div>
+        <div id="walk-controls" class="walk-controls" hidden>
+          <label for="walk-room">Tujuan</label>
+          <select id="walk-room"></select>
+          <p id="walk-place" role="status"></p>
+        </div>
+        <section id="section-controls" class="walk-controls section-controls" aria-label="Kontrol potongan dan pengukuran" hidden>
+          <label for="section-preset">Bidang potong</label>
+          <select id="section-preset">
+            <option value="B" selected>B–B · Melintang lewat jendela tinggi</option>
+            <option value="A">A–A · Memanjang dari jalan</option>
+          </select>
+          <div class="section-offset-label">
+            <label for="section-offset">Geser bidang</label>
+            <output id="section-offset-label" for="section-offset"></output>
+          </div>
+          <input id="section-offset" type="range" step="0.05" />
+          <div class="section-actions">
+            <button id="section-side" class="button" type="button">Balik sisi</button>
+            <button id="section-measure" class="button" type="button" aria-pressed="false">Ukur 2 titik</button>
+            <button id="section-clear" class="button" type="button" disabled>Hapus ukuran</button>
+          </div>
+          <p id="section-status" role="status"></p>
+          <dl id="section-values" class="section-values" aria-label="Hasil pengukuran model" hidden>
+            <div><dt>Jarak 3D</dt><dd></dd></div>
+            <div><dt>Jarak datar</dt><dd></dd></div>
+            <div><dt>Beda tinggi</dt><dd></dd></div>
+          </dl>
+        </section>
+        <section id="foundation-controls" class="walk-controls foundation-controls" aria-label="Kontrol jalur pondasi" hidden>
+          <div class="foundation-heading">
+            <h2>Jalur Pondasi</h2>
+            <button id="foundation-close" class="button" type="button">Tutup</button>
+          </div>
+          <p id="foundation-count"></p>
+          <label for="foundation-filter">Jalur yang ditampilkan</label>
+          <select id="foundation-filter">
+            <option value="all">Semua jalur</option>
+            <option value="x">Sloof melintang · X</option>
+            <option value="z">Sloof memanjang · Z</option>
+            <option value="windows">Sisi jendela tinggi · A2–A4 / D2–D4</option>
+          </select>
+          <div class="foundation-key" aria-hidden="true">
+            <span><i class="foundation-key__x"></i> Melintang</span>
+            <span><i class="foundation-key__z"></i> Memanjang</span>
+          </div>
+          <label for="foundation-picker">Poer atau bentang</label>
+          <select id="foundation-picker"></select>
+          <p id="foundation-selection" class="foundation-selection" role="status"></p>
+          <button id="foundation-angle" class="button" type="button" aria-pressed="false">Tampak atas</button>
+          <p class="foundation-note">Geometri konsep. Ukuran akhir dan tulangan menunggu perhitungan.</p>
+        </section>
+      </nav>
+      <div id="foundation-tags" class="foundation-tags" aria-hidden="true" hidden></div>
+
       <aside id="sidebarPanel" class="panel" aria-label="Kontrol bangunan 3D">
         <div class="brand">
           <span class="brand__eyebrow">3D BUILDING PLANNER</span>
@@ -29,6 +88,7 @@
             dan biru.
           </p>
           <a class="guide-link" href="./panduan/">Panduan komponen <span aria-hidden="true">↗</span></a>
+          <a class="guide-link" href="./panduan/gambar-kerja/">Denah dan potongan <span aria-hidden="true">↗</span></a>
         </div>
 
         <div class="actions">
@@ -47,6 +107,9 @@
           <button id="explodeFoundationsButton" class="button" type="button">
             Pisahkan pondasi
           </button>
+          <button id="foundation-toggle" class="button" type="button" aria-controls="foundation-controls" aria-expanded="false">
+            Jalur Pondasi
+          </button>
           <button id="explodeUpperStructureButton" class="button" type="button">
             Pisahkan rangka atas
           </button>
@@ -64,6 +127,9 @@
           </button>
           <button id="resetCameraButton" class="button" type="button">
             Reset kamera
+          </button>
+          <button id="gridButton" class="button" type="button" aria-pressed="false">
+            Grid model
           </button>
           <button id="wallBeamButton" class="button" type="button" aria-pressed="false" aria-controls="wallBeamNote">
             Opsi balok pengaku tengah
@@ -97,14 +163,24 @@
             <strong class="roof-frame-bearing">ungu</strong> untuk titik tumpuan.
             Profil, jumlah batang, jarak, dan sambungan menunggu perhitungan.
           </p>
-          <p id="electricalNote" class="wall-guide-note" hidden>
-            <strong class="electrical-lighting">Jingga</strong> untuk jalur lampu dan
-            <strong class="electrical-outlets">biru</strong> untuk jalur stopkontak.
-            Plafon putih rata dengan sisi bawah ring balok. Jalur utama melewati sisi atas balok
-            dan turun ke perangkat lewat sisi dalam ruangan.
-            Skema memakai posisi bangunan saat tersusun.
-            Titik panel, penembusan dinding, dan pembagian sirkit perlu verifikasi instalatir.
-          </p>
+          <section id="electricalNote" class="wall-guide-note electrical-audit" aria-label="Usulan jalur pipa listrik" hidden>
+            <strong id="electricalCount"></strong>
+            <label class="electrical-filter">Kondisi dinding
+              <select id="electricalWallMode">
+                <option value="surface" selected>Dinding eksisting · pipa tempel</option>
+                <option value="concealed">Panel baru · opsi pipa tanam</option>
+              </select>
+            </label>
+            <label class="electrical-filter">Kelompok yang ditampilkan
+              <select id="electricalFilter"><option value="all">Semua kelompok</option></select>
+            </label>
+            <ul id="electricalCircuits" class="electrical-circuits"></ul>
+            <label class="electrical-crossing-toggle"><input id="electricalCrossings" type="checkbox"> Tandai persilangan proyeksi</label>
+            <p id="electricalCrossingCount"></p>
+            <p>Garis utuh menunjukkan jalur plafon dan pipa tempel. Garis putus-putus adalah opsi tanam pada panel pengisi baru atau lapisan tambahan yang disetujui. Dinding eksisting, balok, dan kolom tetap utuh.</p>
+            <p>Kotak menunjukkan titik transisi atau cabang yang perlu akses inspeksi. Lingkaran menunjukkan pipa berpapasan pada elevasi berbeda tanpa sambungan.</p>
+            <p>Panjang dalam daftar berasal dari model 3D. Jumlah sirkit, ukuran penghantar dan pipa, proteksi, serta detail pemasangan menunggu perhitungan dan pemeriksaan instalatir.</p>
+          </section>
         </div>
 
         <label class="canopy-variant">
@@ -165,6 +241,15 @@
         <span>Drag kosong: putar kamera</span>
         <span>Scroll: zoom</span>
         <span>Klik daun pintu atau jendela untuk buka/tutup</span>
+      </div>
+      <div id="walk-move" class="walk-movement" hidden>
+        <p>WASD untuk berjalan · seret untuk menoleh · klik pintu, jendela, atau sakelar</p>
+        <div role="group" aria-label="Kontrol gerak">
+          <button type="button" class="button" data-walk-key="ArrowLeft" aria-label="Menoleh ke kiri">↶</button>
+          <button type="button" class="button" data-walk-key="ArrowUp" aria-label="Maju">↑</button>
+          <button type="button" class="button" data-walk-key="ArrowRight" aria-label="Menoleh ke kanan">↷</button>
+          <button type="button" class="button" data-walk-key="ArrowDown" aria-label="Mundur">↓</button>
+        </div>
       </div>
     </main>
 

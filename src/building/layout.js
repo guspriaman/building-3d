@@ -19,6 +19,7 @@ export const BUILDING = {
 }
 
 export const COLUMN_GRID_X = [-4.5, -1.5, 1.5, 4.5]
+export const COLUMN_GRID_Z = [BUILDING.frontZ, 1, -3, BUILDING.backZ]
 
 const eaveHalfWidth = BUILDING.width / 2 + BUILDING.roofOverhang
 const eaveBackZ = BUILDING.backZ - BUILDING.roofOverhang
@@ -107,3 +108,12 @@ export const MODULES = [
     color: '#8db2a0',
   },
 ]
+
+export const BUILDING_SECTIONS = {
+  A: { axis: 'x', position: 0, min: -BUILDING.width / 2, max: BUILDING.width / 2, direction: -1 },
+  B: {
+    axis: 'z',
+    position: MODULES.find(({ id }) => id === 'middle-corridor').position[2],
+    min: BUILDING.backZ, max: BUILDING.frontZ, direction: 1,
+  },
+}

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { loadBuildingSurfaces } from '../building/materials.js'
 import { createGuideModel } from './models.js'
 
 export function createViewer(stage, canvasHost, modelId) {
@@ -69,6 +70,9 @@ export function createViewer(stage, canvasHost, modelId) {
   }
 
   resize()
+  loadBuildingSurfaces(renderer).then(render).catch(() => {
+    // Keep the component preview usable with its base materials.
+  })
   orbit.addEventListener('change', () => {
     if (!adjusting) hasAdjustedView = true
     render()

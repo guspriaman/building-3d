@@ -1,21 +1,16 @@
 import * as THREE from 'three'
 import { BUILDING, COLUMN_GRID_X, MODULES } from './layout.js'
+import { ceilingMaterial } from './materials.js'
+import { createElectricalPlan, projectedCrossings } from './electrical-plan.js'
 
 const floorY = BUILDING.floorThickness + BUILDING.floorTileThickness
 const beamSoffitY = BUILDING.wallHeight - BUILDING.upperRingBeamHeight / 2
 const beamTopY = BUILDING.wallHeight + BUILDING.upperRingBeamHeight / 2
 const beamHalfWidth = BUILDING.upperRingBeamWidth / 2
 const ceilingThickness = 0.018
-const lightingY = beamTopY + 0.037
-const outletsY = beamTopY + 0.061
 const deviceWallOffset = BUILDING.wallThickness / 2 + 0.025
-const riserInset = beamHalfWidth + 0.08 - deviceWallOffset
-const wallTurnY = beamSoffitY - 0.04
-const lightingTrunkX = 0.20
-const outletTrunkX = -0.20
 const frontCeilingZ = 3
 
-const ceilingMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, fog: false })
 const fixtureMaterial = new THREE.MeshStandardMaterial({ color: '#dddcd4', metalness: 0.22, roughness: 0.48 })
 const diffuserOffMaterial = new THREE.MeshStandardMaterial({ color: '#deded8', roughness: 0.42 })
 const diffuserOnMaterial = new THREE.MeshStandardMaterial({
@@ -24,9 +19,6 @@ const diffuserOnMaterial = new THREE.MeshStandardMaterial({
 const plateMaterial = new THREE.MeshStandardMaterial({ color: '#f7f6ee', roughness: 0.48 })
 const recessMaterial = new THREE.MeshStandardMaterial({ color: '#485359', roughness: 0.64 })
 const switchOnMaterial = new THREE.MeshBasicMaterial({ color: '#3dd7a5', toneMapped: false })
-const lightingRouteMaterial = new THREE.MeshBasicMaterial({ color: '#c97617' })
-const outletRouteMaterial = new THREE.MeshBasicMaterial({ color: '#008fbe' })
-
 function addBox(group, name, width, height, depth, position, material) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material)
   mesh.name = name
@@ -46,7 +38,7 @@ function addCylinder(group, name, radius, height, position, material) {
 
 function wallPoint(label, wallX, wallZ, height, facing) {
   return {
-    label,
+    label, wallX, wallZ,
     x: wallX + Math.sin(facing) * deviceWallOffset,
     y: floorY + height,
     z: wallZ + Math.cos(facing) * deviceWallOffset,
@@ -60,14 +52,12 @@ const north = Math.PI
 const south = 0
 const roomOutlets = [
   {
-    routeZ: -1.22,
     points: [
       wallPoint('Stopkontak meja kerja', -4.5, -1.46, 0.95, east),
       wallPoint('Stopkontak umum ruang kerja', -1.5, -1.22, 0.35, west),
     ],
   },
   {
-    routeZ: -1.22,
     points: [
       wallPoint('Stopkontak sisi dalam kamar depan kanan', 1.5, -0.47, 0.35, east),
       wallPoint('Stopkontak sisi luar kamar depan kanan', 4.5, -1.80, 0.35, west),
@@ -76,7 +66,6 @@ const roomOutlets = [
   ...[-1, 1].map((side) => {
     const room = `kamar belakang ${side < 0 ? 'kiri' : 'kanan'}`
     return {
-      routeZ: -4.82,
       points: [
         wallPoint(`Stopkontak sisi lorong ${room}`, side * 1.5, -4.82, 0.35, side * east),
         wallPoint(`Stopkontak dinding belakang ${room}`, side * 3.08, -6, 0.35, south),
@@ -87,7 +76,10 @@ const roomOutlets = [
 const livingOutlets = [
   wallPoint('Stopkontak TV', -2.37, 1, 0.95, south),
   wallPoint('Stopkontak ujung sofa dinding kiri', -4.5, 1.45, 0.50, east),
-  wallPoint('Stopkontak antara jendela kiri dan pintu utama', -1.83, 5, 0.90, north),
+  {
+    ...wallPoint('Stopkontak antara jendela kiri dan pintu utama', -1.83, 5, 0.90, north),
+    riserOffset: 0.38, surfaceOffset: 0.18, transitionCap: 3.47,
+  },
 ]
 const lightingZones = [
   {
@@ -120,8 +112,7 @@ const lightingZones = [
       ['Lampu taman sejajar tiang kiri', -1.5, frontCeilingZ],
       ['Lampu taman sejajar tiang kanan', 1.5, frontCeilingZ],
     ],
-    control: wallPoint('Sakelar area depan', 1.90, 5, 1.16, north),
-    controlOffsetX: 0.145,
+    control: wallPoint('Sakelar area depan', 2.02, 5, 1.16, north),
     beamAngle: 36,
   },
 ]
@@ -195,22 +186,44 @@ function createCeilingLamp(fixtures, label, x, z, beamAngle, mountY = beamSoffit
   return { diffuser, light }
 }
 
-function addPath(group, name, points, material) {
-  const line = new THREE.Group()
-  line.name = name
-  group.add(line)
-  for (let index = 1; index < points.length; index += 1) {
-    const start = new THREE.Vector3(...points[index - 1])
-    const end = new THREE.Vector3(...points[index])
-    const span = end.clone().sub(start)
+function renderCircuit(circuit) {
+  const group = new THREE.Group()
+  group.name = circuit.id + ' — ' + circuit.label
+  const solid = new THREE.MeshStandardMaterial({
+    color: circuit.color, emissive: circuit.color, emissiveIntensity: 0.21, roughness: 0.66,
+  })
+  const concealed = new THREE.MeshBasicMaterial({
+    color: circuit.color, transparent: true, opacity: 0.64, depthTest: false, depthWrite: false, toneMapped: false,
+  })
+  const boxMaterial = new THREE.MeshStandardMaterial({ color: '#e3e5de', roughness: 0.68 })
+  const axis = new THREE.Vector3(0, 1, 0)
+  for (const { a, b, kind, label } of circuit.segments) {
+    const start = new THREE.Vector3(...a)
+    const span = new THREE.Vector3(...b).sub(start)
     const length = span.length()
-    if (length < 0.0001) continue
-
-    const segment = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, length, 8), material)
-    segment.position.copy(start).addScaledVector(span, 0.5)
-    segment.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), span.normalize())
-    line.add(segment)
+    const rotation = new THREE.Quaternion().setFromUnitVectors(axis, span.clone().normalize())
+    const buried = kind === 'concealed'
+    const count = buried ? Math.max(1, Math.ceil(length / 0.13)) : 1
+    for (let part = 0; part < count; part += 1) {
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, length / count * (buried ? 0.63 : 1), 10),
+        buried ? concealed : solid,
+      )
+      mesh.name = label
+      mesh.quaternion.copy(rotation)
+      mesh.position.copy(start).addScaledVector(span, (part + 0.5) / count)
+      if (buried) mesh.renderOrder = 5
+      group.add(mesh)
+    }
   }
+  for (const { at, type, label } of circuit.boxes) {
+    addBox(group, label, 0.079, 0.047, 0.079, at, boxMaterial)
+    const [x, y, z] = at
+    addBox(group, 'Penanda ' + circuit.id, 0.036, 0.003, 0.036, [x, y + 0.025, z], solid)
+    if (type === 'access') addBox(group, 'Akses plafon yang perlu disediakan', 0.079, 0.007, 0.079,
+      [x, beamSoffitY - 0.006, z], solid)
+  }
+  return group
 }
 
 function createCeilingPanel(module) {
@@ -246,142 +259,76 @@ function createCeilingPanel(module) {
   ceiling.name = `Plafon ${module.label}`
   ceiling.rotation.x = -Math.PI / 2
   ceiling.position.set(x, beamSoffitY, z)
+  ceiling.castShadow = ceiling.receiveShadow = true
   return ceiling
 }
 
-function wallDropPoints(point, height, offsetX = 0) {
-  // Turn toward the room below the beam, then rise clear of its inside face.
-  const wallX = point.x + offsetX
-  const riserX = wallX + Math.sin(point.facing) * riserInset
-  const riserZ = point.z + Math.cos(point.facing) * riserInset
-  return [
-    [riserX, height, riserZ], [riserX, wallTurnY, riserZ],
-    [wallX, wallTurnY, point.z], [wallX, point.y, point.z], [point.x, point.y, point.z],
-  ]
-}
-
-function addWallDrop(group, point, height, branchZ, material, offsetX) {
-  const points = wallDropPoints(point, height, offsetX)
-  const [riserX] = points[0]
-  addPath(group, `Turun ke ${point.label.toLowerCase()}`, [
-    [riserX, height, branchZ], ...points,
-  ], material)
-  return riserX
-}
-
-function addCanopyLighting(fixtures, canopy, frontBranchStartX) {
-  const switchPoint = wallPoint('Sakelar kanopi dekat pintu utama', -1.87, BUILDING.frontZ, 1.16, north)
-  const device = makeWallDevice(fixtures, switchPoint, 'switch')
-  const routes = new THREE.Group()
-  routes.name = 'Jalur lampu kanopi'
-  const { x } = switchPoint
-  const [left, right] = canopy.mounts
-  const lampZ = canopy.facadeZ + left.z
-  const branchY = left.y - 0.026
-
-  addWallDrop(routes, switchPoint, lightingY, frontCeilingZ, lightingRouteMaterial)
-  addPath(routes, 'Cabang dari jalur induk ke kanopi', [
-    [frontBranchStartX, lightingY, frontCeilingZ], [x, lightingY, frontCeilingZ],
-    [x, lightingY, canopy.exitZ], [x, canopy.transitY, canopy.exitZ],
-    [x, canopy.transitY, lampZ], [x, branchY, lampZ],
-  ], lightingRouteMaterial)
-  addPath(routes, 'Jalur di bawah rangka menuju lampu kanopi', [
-    [left.x, branchY, lampZ], [right.x, branchY, lampZ],
-  ], lightingRouteMaterial)
-
-  const lamps = canopy.mounts.map((mount, index) => {
-    const side = index === 0 ? 'kiri' : 'kanan'
-    addPath(routes, `Sambungan lampu kanopi ${side}`, [
-      [mount.x, branchY, lampZ], [mount.x, mount.y - 0.018, lampZ],
-    ], lightingRouteMaterial)
-    return createCeilingLamp(canopy.parent, `Lampu kanopi ${side}`, mount.x, mount.z, 35, mount.y, BUILDING.groundY)
-  })
-  return { device, routes, control: createLightingControl(device, 'Kanopi', lamps) }
-}
-
-export function createElectricalInstallation(canopyLighting) {
+export function createElectricalInstallation(canopyLighting, walls = []) {
   const fixtures = new THREE.Group()
   fixtures.name = 'Lampu, stopkontak, sakelar dan panel'
   const ceilings = new THREE.Group()
   ceilings.name = 'Plafon ruangan'
   ceilings.visible = false
   const routes = new THREE.Group()
-  routes.name = 'Usulan jalur di atas plafon'
+  routes.name = 'Usulan rute pipa listrik'
   routes.visible = false
   const lightingSwitches = new Map()
 
-  for (const module of MODULES) {
-    ceilings.add(createCeilingPanel(module))
-  }
-
+  for (const module of MODULES) ceilings.add(createCeilingPanel(module))
   makeWallDevice(fixtures, panel, 'panel')
-  const panelTop = { ...panel, y: panel.y + 0.19 }
-  addPath(routes, 'Jalur penerangan dari panel utama', [
-    ...wallDropPoints(panelTop, lightingY).reverse(), [panel.x, lightingY, frontCeilingZ],
-  ], lightingRouteMaterial)
-  addPath(routes, 'Jalur induk penerangan di lorong', [
-    [lightingTrunkX, lightingY, frontCeilingZ], [lightingTrunkX, lightingY, -4.5],
-  ], lightingRouteMaterial)
-  const outletFeedX = panel.x + 0.05
-  addPath(routes, 'Jalur induk stopkontak dari panel utama', [
-    ...wallDropPoints({ ...panelTop, x: outletFeedX }, outletsY).reverse(),
-    [outletFeedX, outletsY, frontCeilingZ], [outletTrunkX, outletsY, frontCeilingZ],
-    [outletTrunkX, outletsY, -4.82],
-  ], outletRouteMaterial)
-  const lightingRows = new Map()
-  recordLightingBranch(frontCeilingZ, panel.x)
-  for (const { label, lamps, control, controlOffsetX, beamAngle = 29 } of lightingZones) {
-    const [, , rowZ] = lamps[0]
+  for (const { label, lamps, control, beamAngle = 29 } of lightingZones) {
     const device = makeWallDevice(fixtures, control, 'switch')
-    const riserX = addWallDrop(routes, control, lightingY, rowZ, lightingRouteMaterial, controlOffsetX)
-    recordLightingBranch(rowZ, riserX)
-    const zoneLamps = lamps.map(([lampLabel, x, z]) => {
-      recordLightingBranch(z, x)
-      addPath(routes, `Cabang ${lampLabel.toLowerCase()}`, [
-        [x, lightingY, z], [x, beamSoffitY, z],
-      ], lightingRouteMaterial)
-      return createCeilingLamp(fixtures, lampLabel, x, z, beamAngle)
-    })
+    const zoneLamps = lamps.map(([lampLabel, x, z]) => createCeilingLamp(fixtures, lampLabel, x, z, beamAngle))
     lightingSwitches.set(device, createLightingControl(device, label, zoneLamps))
   }
-  for (const [z, [minX, maxX]] of lightingRows) {
-    addPath(routes, `Cabang melintang penerangan Z ${z} m`, [
-      [minX, lightingY, z], [maxX, lightingY, z],
-    ], lightingRouteMaterial)
-  }
-  const canopyLights = canopyLighting
-    ? addCanopyLighting(fixtures, canopyLighting, lightingRows.get(frontCeilingZ)[0])
-    : null
-  if (canopyLights) {
-    routes.add(canopyLights.routes)
-    lightingSwitches.set(canopyLights.device, canopyLights.control)
+  const frontOutlets = roomOutlets.slice(0, 2).flatMap(({ points }) => points)
+  const rearOutlets = roomOutlets.slice(2).flatMap(({ points }) => points)
+  for (const point of [...frontOutlets, ...rearOutlets, ...livingOutlets]) makeWallDevice(fixtures, point, 'outlet')
+
+  let canopySwitch
+  if (canopyLighting) {
+    const switchPoint = wallPoint('Sakelar kanopi dekat pintu utama', -1.87, BUILDING.frontZ, 1.16, north)
+    const device = makeWallDevice(fixtures, switchPoint, 'switch')
+    const lamps = canopyLighting.mounts.map((mount, index) => createCeilingLamp(canopyLighting.parent,
+      `Lampu kanopi ${index === 0 ? 'kiri' : 'kanan'}`, mount.x, mount.z, 35, mount.y, BUILDING.groundY))
+    const control = createLightingControl(device, 'Kanopi', lamps)
+    lightingSwitches.set(device, control)
+    canopySwitch = { device, control, switchPoint }
   }
 
-  function recordLightingBranch(z, x) {
-    const [minX, maxX] = lightingRows.get(z) ?? [lightingTrunkX, lightingTrunkX]
-    lightingRows.set(z, [Math.min(minX, x), Math.max(maxX, x)])
+  const circuitInputs = {
+    panel, lightingZones, frontOutlets, rearOutlets, livingOutlets,
+    canopy: canopyLighting && { ...canopyLighting, switchPoint: canopySwitch.switchPoint },
   }
-
-  for (const { points, routeZ } of roomOutlets) {
-    const taps = points.map((point) => {
-      makeWallDevice(fixtures, point, 'outlet')
-      return addWallDrop(routes, point, outletsY, routeZ, outletRouteMaterial)
-    })
-    const minX = Math.min(outletTrunkX, ...taps)
-    const maxX = Math.max(outletTrunkX, ...taps)
-    addPath(routes, `Cabang stopkontak ${points[0].label.toLowerCase().replace('stopkontak ', '')}`, [
-      [minX, outletsY, routeZ], [maxX, outletsY, routeZ],
-    ], outletRouteMaterial)
+  const circuits = createElectricalPlan({ ...circuitInputs, walls })
+  const surfaceCircuits = walls.length ? createElectricalPlan(circuitInputs) : circuits
+  const routeModes = new Map()
+  for (const [mode, plans] of [['concealed', circuits], ['surface', surfaceCircuits]]) {
+    const routeGroups = new Map()
+    for (const circuit of plans) {
+      const group = renderCircuit(circuit)
+      group.visible = mode === 'concealed'
+      routeGroups.set(circuit.id, group)
+      routes.add(group)
+    }
+    routeModes.set(mode, { plans, routeGroups })
   }
-  const livingBranchZ = 1.45
-  const livingTaps = livingOutlets.map((point) => {
-    makeWallDevice(fixtures, point, 'outlet')
-    return addWallDrop(routes, point, outletsY, livingBranchZ, outletRouteMaterial)
-  })
-  addPath(routes, 'Cabang stopkontak ruang tamu', [
-    [outletTrunkX, outletsY, livingBranchZ],
-    [Math.min(...livingTaps), outletsY, livingBranchZ],
-  ], outletRouteMaterial)
-
-  return { ceilings, fixtures, routes, lightingSwitches, canopyLights }
+  const crossings = projectedCrossings(circuits)
+  const crossingMarkers = new THREE.Group()
+  crossingMarkers.name = 'Penanda persilangan proyeksi tanpa sambungan'
+  crossingMarkers.visible = false
+  const circle = new THREE.TorusGeometry(0.042, 0.004, 5, 16)
+  const ringMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', depthWrite: false, toneMapped: false })
+  for (const crossing of crossings) {
+    const mark = new THREE.Mesh(circle, ringMaterial)
+    mark.name = crossing.codes.join(' / ') + ' · beda elevasi'
+    mark.position.set(...crossing.at)
+    mark.position.y += 0.025
+    mark.rotation.x = -Math.PI / 2
+    mark.userData.circuits = crossing.codes
+    crossingMarkers.add(mark)
+  }
+  routes.add(crossingMarkers)
+  const canopyLights = canopySwitch && { ...canopySwitch, routes: routeModes.get('concealed').routeGroups.get('L2') }
+  return { ceilings, fixtures, routes, lightingSwitches, canopyLights, circuits, surfaceCircuits, routeModes, crossings, crossingMarkers }
 }

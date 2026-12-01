@@ -42,6 +42,9 @@ Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`.
 
 ## Kontrol
 
+- **Jelajah rumah** membuka tampilan setinggi mata untuk tujuh area denah dan teras depan serta halaman belakang. Pilih tujuan, gunakan WASD atau tombol gerak untuk berjalan, dan seret untuk menoleh.
+- **Potongan & Ukur** membuka potongan B–B melalui kedua jendela tinggi. Pilih A–A untuk melihat bangunan dari jalan ke belakang, geser bidang, atau balik sisi pandang. Aktifkan **Ukur 2 titik** dan klik permukaan yang terlihat untuk membaca jarak 3D, jarak datar, serta beda tinggi dari geometri model.
+- **Kembali ke model** mengembalikan susunan komponen dan pengaturan tampilan model sebelumnya. **Grid model** menampilkan kembali kisi saat diperlukan.
 - Klik komponen di model atau panel untuk memilihnya.
 - Klik daun pintu atau jendela untuk membuka dan menutupnya. Tombol yang sama tersedia saat memilih dinding yang memuat bukaan tersebut. Setiap daun bergerak sendiri. Jendela depan berengsel samping dan jendela tinggi berengsel atas.
 - Tarik panah merah untuk menggeser pada sumbu X.
@@ -54,6 +57,7 @@ Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`.
 - **Lepas lapisan putih** memisahkan lapisan plester putih dari seluruh dinding dan menampilkan material di belakangnya.
 - **Pisahkan tiang** memindahkan seluruh tiang struktur secara mandiri.
 - **Pisahkan pondasi** memindahkan poer, pedestal, dan jaringan sloof.
+- **Jalur Pondasi** mengisolasi sloof, pedestal, dan poer pada posisi terpasang. Gunakan filter melintang, memanjang, atau sisi jendela tinggi A2–A4 dan D2–D4. Pilih sloof atau poer untuk melihat bentang antarsumbu dan titik yang terhubung.
 - **Pisahkan rangka atas** memindahkan ring balok dan rangka baja ringan.
 - **Susun kembali** mengembalikan denah awal.
 - **Sembunyikan atap** memperlihatkan skema rangka baja ringan dan legenda tumpuan, kuda-kuda pemikul, serta ikatan angin.
@@ -62,7 +66,34 @@ Buka URL yang ditampilkan Vite, biasanya `http://localhost:5173`.
 - **Opsi kolom praktis** menandai lokasi kajian tumpuan di kedua sisi bukaan dengan garis hijau. Bukaan dengan ventilasi terpisah yang bertumpuk di fasad berbagi penanda sisi.
 - **Opsi poer jendela tinggi** menampilkan proyeksi sisi jendela tinggi pada poer model untuk kajian poer bersama atau perluasan. Gunakan bersama **Pisahkan pondasi**.
 
+- **Jalur listrik** membuka usulan rute pipa dari panel di dekat pintu utama. Pilih kondisi dinding, kelompok sirkit, dan penanda persilangan pada panel.
+
+## Audit rute pipa listrik
+
+Model menunjukkan lima kelompok usulan pada varian kanopi lebar. Pilihan tanpa lampu kanopi menunjukkan empat kelompok.
+
+| ID | Kelompok | Perangkat | Panjang pipa tempel dalam model |
+| --- | --- | ---: | ---: |
+| L1 | Lampu dalam rumah | 8 lampu, 6 sakelar | 63,5 m |
+| L2 | Lampu kanopi | 2 lampu, 1 sakelar | 17,6 m |
+| S1 | Stopkontak ruang kerja dan kamar depan kanan | 4 stopkontak | 38,1 m |
+| S2 | Stopkontak kedua kamar belakang | 4 stopkontak | 40,3 m |
+| S3 | Stopkontak ruang tamu dan TV | 3 stopkontak | 29,6 m |
+
+Panjang adalah jumlah ruas sumbu pipa dari panel ke perangkat, termasuk cabang. Panjang penghantar untuk perhitungan jatuh voltase mengikuti masing-masing lintasan. Jalur dari meter ke panel, belokan produk akhir, dan cadangan pemasangan masih perlu survei.
+
+- **Dinding eksisting.** Pipa ada di permukaan. Rute memakai ruang plafon dan turun di sisi balok atau kolom. Metode dan lokasi pengikat pada elemen struktural menunggu pemeriksaan struktur dan posisi tulangan.
+- **Panel baru.** Garis putus-putus menunjukkan kandidat pipa di dalam panel pengisi nonstruktural atau lapisan tambahan. Kotak transisi dan cabang perlu akses inspeksi. Persilangan antar kelompok memakai elevasi berbeda tanpa sambungan di titik silang.
+- **Pemeriksaan model.** `npm run check:electrical` memeriksa keterhubungan jalur dari panel, benturan pipa dengan balok dan kolom, jarak terhadap garis rangka baja yang tergambar, serta persinggungan pipa dan kotak antarjalur. Sakelar area depan bergeser 12 cm pada gambar agar jalurnya terpisah dari keluaran panel. Dimensi pipa, kotak, dan jarak pada model bersifat visual.
+
+Instalatir memerlukan daya dan fasa PLN, daftar beban dan dayanya, posisi meter dan panel di lapangan, jenis dinding dan ruang plafon, gambar struktur dan jalur utilitas lain, serta data sistem pembumian. Data tersebut digunakan untuk menentukan jumlah sirkit, kemampuan hantar arus dan koreksi pengelompokan, jatuh voltase, ukuran pipa dan radius belok, proteksi arus lebih dan arus sisa, serta perlindungan peralatan kanopi. Pemeriksaan dan pengujian lapangan mendasari proses laik operasi. [PUIL sistem perkawatan dan proteksi kejut](https://pesta.bsn.go.id/produk/by_ics/37?ics_no=13&key=) · [PUIL desain dan verifikasi](https://pesta.bsn.go.id/produk/detail/12857-sni0225-22020) · [Panduan SLO ESDM](https://esdm.go.id/id/berita-unit/direktorat-jenderal-ketenagalistrikan/mengenal-slo-syarat-penyambungan-listrik-yang-aman)
+
 ## Production build
+
+Halaman **Denah dan potongan** (`/panduan/gambar-kerja/`) menampilkan denah A-01,
+potongan memanjang A-02, dan potongan melintang A-03 dari geometri model yang sama.
+Untuk skala 1:75, cetak ketiga lembar pada A3 lanskap, ukuran 100%, tanpa header
+dan footer browser. Lembar R0 dipakai untuk koordinasi dan pengecekan data tapak.
 
 ```bash
 npm run build

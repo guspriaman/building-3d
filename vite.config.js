@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { guideSections } from './src/guide/catalog.js'
 import { renderGuidePage } from './src/guide/render.js'
+import { drawingPage } from './src/drawings/render.js'
 
 const guideEntry = 'panduan/index.html'
 const guidePath = resolve(import.meta.dirname, guideEntry)
@@ -15,6 +16,19 @@ export default defineConfig({
       server.middlewares.use(async (request, response, next) => {
         const url = new URL(request.url, 'http://localhost')
         const path = url.pathname.replace(/index\.html$/, '').replace(/\/$/, '')
+        if (path === '/panduan/gambar-kerja') {
+          if (!url.pathname.endsWith('/') && !url.pathname.endsWith('/index.html')) {
+            response.writeHead(302, { Location: `${url.pathname}/${url.search}` }).end()
+          } else {
+            try {
+              const page = drawingPage()
+              response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(page)
+            } catch (error) {
+              next(error)
+            }
+          }
+          return
+        }
         const match = /^\/panduan(?:\/([a-z0-9-]+))?$/.exec(path)
         if (!match) return next()
         const section = sectionsById.get(match[1])
@@ -40,6 +54,7 @@ export default defineConfig({
         const template = String(entry.source)
         entry.source = renderGuidePage(template)
         const nestedTemplate = template.replace(/\b(src|href)="\.\.\/assets\//g, '$1="../../assets/')
+        this.emitFile({ type: 'asset', fileName: 'panduan/gambar-kerja/index.html', source: drawingPage() })
         for (const section of guideSections) {
           this.emitFile({
             type: 'asset',

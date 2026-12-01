@@ -107,7 +107,7 @@ const models = {
   },
   'instalasi-listrik'() {
     const canopy = createFrontCanopy()
-    const { fixtures, routes } = createElectricalInstallation(canopy.lighting)
+    const { fixtures, routes } = createElectricalInstallation(canopy.lighting, createWallComponents())
     routes.visible = true
     return grouped([...floors(), routes, fixtures, canopy.group])
   },

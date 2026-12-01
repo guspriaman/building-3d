@@ -19,6 +19,7 @@ export function renderGuidePage(template, section) {
       <ul>${section.details.map((detail) => `<li>${escape(detail)}</li>`).join('')}</ul>
     </section>
     ${section.note ? `<aside class="model-note"><h2>Catatan desain</h2><p>${escape(section.note)}</p></aside>` : ''}
+    ${section.id === 'pondasi-sloof' ? `<p><a href="${modelHref}?tampilan=pondasi">Jelajahi jalur pondasi di model 3D ↗</a></p>` : ''}
     <nav class="page-links" aria-label="Halaman komponen">
       ${index > 0 ? detailLink(guideSections[index - 1], 'Sebelumnya') : ''}
       ${index < guideSections.length - 1 ? detailLink(guideSections[index + 1], 'Berikutnya') : ''}
@@ -42,6 +43,7 @@ export function renderGuidePage(template, section) {
         <a class="brand" href="${guideHref}"><span class="brand-mark" aria-hidden="true"></span>Bangunan 3D</a>
         <nav aria-label="Navigasi utama">
           <a href="${guideHref}"${section ? '' : ' aria-current="page"'}>Panduan</a>
+          <a href="${guideHref}gambar-kerja/">Denah dan potongan</a>
           <a class="model-link" href="${modelHref}">Model utuh <span aria-hidden="true">↗</span></a>
         </nav>
       </div>

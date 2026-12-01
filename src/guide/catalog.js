@@ -104,10 +104,10 @@ export const guideSections = [
   {
     id: 'instalasi-listrik', group: 'Interior dan instalasi', title: 'Instalasi listrik',
     subtitle: 'Panel utama, lampu, sakelar, dan stopkontak.',
-    intro: 'Panel listrik utama berada di sisi dalam rumah, di kanan pintu utama saat dilihat dari luar. Jalur lampu dan stopkontak mengikuti koridor dan bercabang ke perangkat.',
+    intro: 'Panel listrik utama berada di sisi dalam rumah, di kanan pintu utama saat dilihat dari luar. Model menampilkan lima kelompok sirkit usulan untuk lampu rumah, lampu kanopi, dan tiga zona stopkontak.',
     facts: [['Lampu dalam rumah', '8 titik'], ['Lampu kanopi', '2 titik'], ['Stopkontak', '11 titik'], ['Kelompok sakelar', '7 kelompok']],
-    details: ['Jingga menandai jalur lampu, dan biru menandai jalur stopkontak.', 'Kamar dan ruang kerja memiliki satu lampu dan dua stopkontak per ruang. Lorong, taman depan, dan kanopi punya sakelar masing-masing.', 'Jalur dalam model melewati atas ring balok dan turun di sisi dalam dinding.'],
-    note: 'Pembagian sirkit, ukuran penghantar, pembumian, dan perangkat proteksi perlu ditetapkan instalatir.',
+    details: ['Warna membedakan kelompok sirkit. Garis utuh menunjukkan jalur plafon dan pipa tempel, sedangkan garis putus-putus menunjukkan opsi tanam di panel pengisi baru atau lapisan tambahan.', 'Jalur berbelok untuk menghindari balok dan kolom. Kotak cabang di atas plafon memerlukan akses untuk inspeksi.', 'Kamar dan ruang kerja memiliki satu lampu dan dua stopkontak per ruang. Lorong, taman depan, dan kanopi punya sakelar masing-masing.'],
+    note: 'Model menunjukkan koordinasi geometri. Jumlah sirkit final, ukuran penghantar dan pipa, pembumian, jarak aman, serta proteksi menunggu perhitungan dan verifikasi instalatir.',
   },
   {
     id: 'kanopi', group: 'Halaman depan', title: 'Kanopi depan',
