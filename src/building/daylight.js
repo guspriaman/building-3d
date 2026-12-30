@@ -130,12 +130,12 @@ export function createSurroundings() {
   lawn.receiveShadow = true
   group.add(lawn)
 
-  for (const [index, [x, z, scale]] of [
-    [-8.3, 5.4, 1.04], [6.6, 5.8, 1.08], [-6.9, -4.8, 1.00], [7.3, -5.8, 1.13],
-    [-12, -1.4, 1.34], [9.5, -12.0, 1.31], [-15, BUILDING.frontZ + 12.7, 1.13], [12.5, BUILDING.frontZ + 13.1, 1.29],
-    [-21, -10, 1.33], [-17, -18, 1.45], [-8.2, -20, 1.45], [1, -18, 1.19], [19, -16, 1.4],
-    [21, 6.2, 1.39], [-21, 9.2, 1.3], [16, BUILDING.frontZ + 13, 1.26],
-  ].entries()) addTree(group, x, z, scale, index)
+  // Keep each background tree's original seed when the foreground is cleared.
+  for (const [x, z, scale, variant] of [
+    [-15, BUILDING.frontZ + 12.7, 1.13, 6], [12.5, BUILDING.frontZ + 13.1, 1.29, 7],
+    [-21, -10, 1.33, 8], [-17, -18, 1.45, 9], [-8.2, -20, 1.45, 10], [1, -18, 1.19, 11], [19, -16, 1.4, 12],
+    [21, 6.2, 1.39, 13], [-21, 9.2, 1.3, 14], [16, BUILDING.frontZ + 13, 1.26, 15],
+  ]) addTree(group, x, z, scale, variant)
 
   return group
 }
