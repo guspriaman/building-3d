@@ -2,7 +2,7 @@ import {
   BufferAttribute, BufferGeometry, DoubleSide, Group, Line, LineBasicMaterial, Mesh,
   MeshBasicMaterial, Plane, SphereGeometry, Vector3,
 } from 'three'
-import { BUILDING_SECTIONS } from './layout.js'
+import { BUILDING, BUILDING_SECTIONS } from './layout.js'
 import { sliceMesh } from './section-geometry.js'
 
 const metre = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -74,8 +74,14 @@ export function createSectionView(app, { renderer, scene, roots, context, capRoo
 
   function frame() {
     const isLong = preset === 'A'
-    const target = isLong ? new Vector3(position, 2.55, 2.7) : new Vector3(0, 2.55, position)
-    const view = isLong ? new Vector3(direction * 23, 3.3, -direction * 1.8) : new Vector3(direction * 1.5, 2.7, direction * 14.5)
+    const target = isLong ? new Vector3(position, 2.55, (BUILDING.frontZ + BUILDING.backZ + 5) / 2) : new Vector3(0, 2.55, position)
+    const view = isLong ? new Vector3(direction * 28, 3.3, -direction * 1.8) : new Vector3(direction * 1.5, 2.7, direction * 14.5)
+    if (preset === 'C') {
+      // Beri ruang bagi panel kontrol agar jendela dan kepala pintu tetap terlihat.
+      target.x = camera.aspect > 1.2 ? 2.5 + direction * 0.65 : 2.5
+      target.y = 2.9
+      view.set(direction * 0.5, 1.2, direction * (camera.aspect > 1.2 ? 13.6 : 11))
+    }
     if (isLong && camera.aspect < 0.8) view.multiplyScalar(1.15)
     if (isLong && !sidebar.hidden) {
       const halfWidth = view.length() * Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom

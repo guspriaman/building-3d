@@ -1,10 +1,9 @@
 import { Box3, Vector3 } from 'three'
-import { BUILDING, BUILDING_SECTIONS, COLUMN_GRID_X, COLUMN_GRID_Z, HIP_ROOF } from '../building/layout.js'
+import { BUILDING, BEDROOM_DOORS, DINING_EXIT, BUILDING_SECTIONS, FACADE_GRID_X, COLUMN_GRID_X, COLUMN_GRID_Z, HIP_ROOF, ENSUITE, MODULES } from '../building/layout.js'
 import { createElectricalInstallation } from '../building/createElectrical.js'
-import { createFrontWalkway } from '../building/daylight.js'
 import {
-  createColumnComponents, createFoundationBeamComponent, createFoundationComponents,
-  createFrontCanopy, createFrontSite, createUpperRingBeamComponent, createWallComponents, createWallFinishComponents,
+  createEnsuiteFrame, createBuildingModule, createColumnComponents, createFoundationBeamComponent, createFoundationComponents,
+  createFrontCanopy, createWindowShades, createTerraceFrame, createFrontSite, createUpperRingBeamComponent, createWallComponents, createWallFinishComponents,
 } from '../building/createModule.js'
 
 export const floorY = BUILDING.floorThickness + BUILDING.floorTileThickness
@@ -14,9 +13,9 @@ export const roofRidgeY = BUILDING.wallHeight + BUILDING.roofRise
 export const cutA = BUILDING_SECTIONS.A.position
 export const cutB = BUILDING_SECTIONS.B.position
 
-const doorIds = ['wall-front-facade', 'wall-back-2', 'wall-partition-depan-kiri', 'wall-partition-depan-kanan',
-  'wall-interior-left-rear', 'wall-interior-right-rear']
-const highWindowIds = ['wall-left-middle', 'wall-right-middle', 'wall-left-rear', 'wall-right-rear']
+const doorIds = ['wall-front-facade', 'wall-back-2', BEDROOM_DOORS.second.id, BEDROOM_DOORS.master.id,
+  BEDROOM_DOORS.third.id, ENSUITE.doorId, DINING_EXIT.id]
+const highWindowIds = ['wall-right-middle', 'wall-left-middle', 'wall-right-rear', 'wall-left-rear']
 
 function asBounds(mesh) {
   const { min, max } = new Box3().setFromObject(mesh)
@@ -26,25 +25,19 @@ function asBounds(mesh) {
 function boxesFor(groups, include = () => true) {
   return groups.flatMap((group) => {
     group.updateMatrixWorld(true)
-    return group.children.filter((mesh) => mesh.geometry?.type === 'BoxGeometry' && include(mesh)).map(asBounds)
+    return group.children.filter(include).flatMap(mesh =>
+      mesh.userData.sections ?? (mesh.geometry?.type === 'BoxGeometry' ? [asBounds(mesh)] : []))
   })
 }
 
-function roofOrApronTop(mesh) {
-  const points = new Map()
-  const attr = mesh.geometry.getAttribute('position')
-  const point = new Vector3()
-  for (let index = 0; index < attr.count; index += 1) {
-    point.fromBufferAttribute(attr, index).applyMatrix4(mesh.matrixWorld)
-    points.set(point.z, Math.max(points.get(point.z) ?? -Infinity, point.y))
-  }
-  const ordered = [...points].sort(([a], [b]) => a - b)
-  return [ordered[0], ordered.at(-1)]
-}
-
-function openingCode({ kind, highWindow, id, x }) {
+function openingCode({ kind, highWindow, id, x, z }) {
   if (kind === 'door') return 'P' + String(doorIds.indexOf(id) + 1).padStart(2, '0')
-  if (kind === 'vent') return 'V0' + (x < 0 ? 1 : x > 0 ? 3 : 2)
+  if (id === 'wall-left-middle' && z < ENSUITE.front) return 'J07'
+  if (kind === 'vent') {
+    if (id === 'wall-left-front') return 'V04'
+    if (id === 'wall-right-front') return 'V05'
+    return 'V0' + (x < 0 ? 1 : x > 0 ? 3 : 2)
+  }
   return 'J0' + (highWindow ? highWindowIds.indexOf(id) + 3 : x < 0 ? 1 : 2)
 }
 
@@ -52,26 +45,32 @@ export function getDrawingData() {
   const walls = createWallComponents()
   const finishes = createWallFinishComponents(walls)
   const columns = createColumnComponents()
+  const frame = createEnsuiteFrame()
+  const pieces = type => boxesFor(frame.filter(p => p.userData.componentType === type))
   const footings = createFoundationComponents()
+  const bathFootings = pieces('foundation')
   const site = createFrontSite()
   const canopy = createFrontCanopy()
   const electrical = createElectricalInstallation(canopy.lighting, walls)
   site.updateMatrixWorld(true)
   canopy.group.updateMatrixWorld(true)
-  const apronMesh = site.getObjectByName('Lantai beton cor bawah kanopi')
+  const apron = asBounds(site.getObjectByName('Lantai beton cor bawah kanopi'))
+  const apronTop = [apron.min[2], apron.max[2]].map(z => [z, apron.max[1]])
+  const stonePaving = site.children.filter(part => part.userData.paving === 'andesite').map(asBounds)
   const road = asBounds(site.getObjectByName('Jalan raya di depan rumah'))
-  const canopyMesh = canopy.group.getObjectByName('Penutup kanopi miring')
-  const canopyPosts = []
-  canopy.group.traverseVisible((mesh) => {
-    if (mesh.isMesh && mesh.name.startsWith('Tiang kanopi ')) canopyPosts.push(asBounds(mesh))
-  })
+  const terrace = createTerraceFrame()
+  const terraceBoxes = type => boxesFor(terrace.filter(p => p.userData.componentType === type))
+  const canopyPosts = terraceBoxes('column')
+  const deck = canopy.group.getObjectByName('Pelat dak beton teras')
+  const canopyBounds = asBounds(deck)
+  const canopySection = deck.userData.section
   const wallCores = []
   const openings = []
   for (const wall of walls) {
     wall.updateMatrixWorld(true)
     const { moduleId: id, wallFinishPanels, openingHeads = [], passages = [] } = wall.userData
     const [x, y, z] = wall.position.toArray()
-    wallCores.push(...wallFinishPanels.map((panel) => ({
+    wallCores.push(...(wall.userData.masonryPanels ?? wallFinishPanels).map((panel) => ({
       min: [x + panel.x - panel.width / 2, y + panel.y - panel.height / 2, z + panel.z - panel.depth / 2],
       max: [x + panel.x + panel.width / 2, y + panel.y + panel.height / 2, z + panel.z + panel.depth / 2],
     })))
@@ -89,12 +88,21 @@ export function getDrawingData() {
   }
 
   const wallFinishes = boxesFor(finishes, ({ name }) => name !== 'Lis bawah dinding')
+  const master = createBuildingModule(MODULES.find(room => room.id === 'middle-left-bedroom'))
+  master.updateMatrixWorld(true)
+  const masterFurniture = master.userData.furniture.map(piece => ({ name: piece.name, ...asBounds(piece) }))
   return {
-    wallCores, wallFinishes, openings, canopyPosts, road, walkway: asBounds(createFrontWalkway()),
-    apron: asBounds(apronMesh), apronTop: roofOrApronTop(apronMesh), canopyTop: roofOrApronTop(canopyMesh),
-    columns: boxesFor(columns), footings: boxesFor(footings),
-    ring: boxesFor([createUpperRingBeamComponent()]), slopeBeam: boxesFor([createFoundationBeamComponent()]),
-    gridX: COLUMN_GRID_X, gridZ: COLUMN_GRID_Z,
+    windowShades: createWindowShades().map(root => {
+      root.updateMatrixWorld(true)
+      return asBounds(root.children[0])
+    }),
+    wallCores, wallFinishes, openings, masterFurniture, canopyPosts, road,
+    canopyBounds, canopySection, stonePaving, apron, apronTop,
+    bathPosts: pieces('column'), bathLintel: pieces('lintel'), bathSloof: pieces('foundationBeam'),
+    columns: boxesFor(columns), bathFootings, footings: [...boxesFor(footings), ...bathFootings, ...terraceBoxes('foundation')],
+    ring: [...boxesFor([createUpperRingBeamComponent()]), ...pieces('ringBeam'), ...terraceBoxes('ringBeam')],
+    slopeBeam: [...boxesFor([createFoundationBeamComponent()]), ...terraceBoxes('foundationBeam')],
+    gridX: COLUMN_GRID_X, facadeX: FACADE_GRID_X, gridZ: COLUMN_GRID_Z,
     circuits: electrical.surfaceCircuits,
   }
 }

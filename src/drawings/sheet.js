@@ -12,7 +12,8 @@ export const number = (value, digits = 2) => new Intl.NumberFormat('id-ID', {
 }).format(value)
 export const level = (value) => (value >= 0 ? '+' : '') + number(value, 3)
 
-export function createSheet(id, title, subtitle) {
+export function createSheet(id, title, subtitle, scale = 75) {
+  const barUnit = 1000 / scale
   const elements = []
   const add = (type, coords, options) => elements.push({ type, ...coords, ...options })
   const sheet = {
@@ -32,11 +33,12 @@ export function createSheet(id, title, subtitle) {
   sheet.text(368, 21, 'KOORDINASI / BELUM UNTUK KONSTRUKSI', { size: 2.65, fill: ink.stamp, weight: 700, anchor: 'middle' })
   sheet.line(8, 269, 412, 269, { stroke: ink.line, width: 0.34 })
   for (const x of [214, 329, 373]) sheet.line(x, 269, x, 289, { stroke: ink.fine })
-  sheet.text(16, 275.4, 'RUMAH MODULAR 9 × 11 M', { size: 3.05, weight: 700 })
+  sheet.text(16, 275.4, 'RUMAH MODULAR 9 × 14 M', { size: 3.05, weight: 700 })
   sheet.text(16, 282, 'Ukuran dalam meter · Datum Y = 0,000 model · Ukuran lapangan perlu verifikasi', { size: 2.55, fill: ink.muted })
-  sheet.text(221, 275.4, 'SKALA BATANG / 1:75 PADA A3', { size: 2.35, weight: 700, fill: ink.muted })
-  for (let i = 0; i < 3; i += 1) sheet.rect(222 + i * metres, 278, metres, 2.2, { fill: i % 2 ? ink.white : ink.line })
-  for (let i = 0; i <= 3; i += 1) sheet.text(222 + i * metres, 284.8, i === 3 ? '3 m' : String(i), { anchor: 'middle', size: 2.15 })
+  sheet.text(221, 275.4, `SKALA BATANG / 1:${scale} PADA A3`, { size: 2.35, weight: 700, fill: ink.muted })
+  const bars = Math.min(3, Math.floor(100 / barUnit))
+  for (let i = 0; i < bars; i += 1) sheet.rect(222 + i * barUnit, 278, barUnit, 2.2, { fill: i % 2 ? ink.white : ink.line })
+  for (let i = 0; i <= bars; i += 1) sheet.text(222 + i * barUnit, 284.8, i === bars ? bars + ' m' : String(i), { anchor: 'middle', size: 2.15 })
   sheet.text(336, 275.4, 'EDISI', { size: 2.3, fill: ink.muted, weight: 700 })
   sheet.text(336, 282, 'R0 · DATA MODEL', { size: 2.65, weight: 700 })
   sheet.text(379, 275.4, 'LEMBAR', { size: 2.3, fill: ink.muted, weight: 700 })

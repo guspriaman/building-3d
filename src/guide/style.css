@@ -209,6 +209,7 @@ a:focus-visible, button:focus-visible {
 .visual-canvas, .visual-image { display: block; width: 100%; height: 100%; }
 .visual-canvas canvas { display: block; outline: none; }
 .visual-image { object-fit: contain; }
+.visual-stage:has(svg.visual-image) { height: clamp(390px, 67vh, 650px); }
 .visual-footer { min-height: 52px; color: var(--muted); font-size: 0.79rem; }
 .reset-view { border: 1px solid var(--border); white-space: nowrap; }
 

@@ -2,11 +2,11 @@ import { MathUtils, PerspectiveCamera } from 'three'
 import { roomAt, tourStops, walkingFloor } from './walk-layout.js'
 
 const keys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'])
-const stopById = new Map(tourStops.map((stop) => [stop.id, stop]))
 const eyeHeight = 1.64
 const interiorPitch = -0.17
 
 export function createWalkView(app, canvas, { enter, leave, openDoor }) {
+  const stopById = new Map(tourStops.map((stop) => [stop.id, stop]))
   const toggle = app.querySelector('#walk-toggle')
   const controls = app.querySelector('#walk-controls')
   const picker = app.querySelector('#walk-room')
@@ -22,7 +22,7 @@ export function createWalkView(app, canvas, { enter, leave, openDoor }) {
   let x, z, y, yaw, pitch
 
   canvas.tabIndex = -1
-  for (const { id, label } of tourStops) picker.add(new Option(label, id))
+  for (const { id, label } of stopById.values()) picker.add(new Option(label, id))
 
   function report(text) {
     if (status.textContent !== text) status.textContent = text
@@ -51,7 +51,7 @@ export function createWalkView(app, canvas, { enter, leave, openDoor }) {
     camera.updateProjectionMatrix()
   }
 
-  function start() {
+  function start(stop = tourStops[0]) {
     if (active) return
     active = true
     app.dataset.view = 'walk'
@@ -60,11 +60,10 @@ export function createWalkView(app, canvas, { enter, leave, openDoor }) {
     toggle.setAttribute('aria-pressed', 'true')
     controls.hidden = movement.hidden = false
     map = enter()
-    const stop = tourStops[0]
     ;[x, z] = stop.point
     y = walkingFloor(x, z) + eyeHeight
     yaw = face(stop.lookAt)
-    pitch = 0
+    pitch = stop.pitch ?? 0
     resize()
     applyCamera()
     reportPosition()
@@ -103,7 +102,8 @@ export function createWalkView(app, canvas, { enter, leave, openDoor }) {
       return
     }
     const opened = route.doors.map(openDoor).some(Boolean)
-    const targetPitch = id === 'teras-depan' || id === 'halaman-belakang' ? 0.028 : interiorPitch
+    const targetPitch = id === 'teras-depan' || id === 'halaman-belakang' ? 0.028
+      : id === 'ensuite' ? -0.51 : id === 'rear-dining' ? -0.39 : interiorPitch
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
       ;[x, z] = target.point
       y = walkingFloor(x, z) + eyeHeight
@@ -219,5 +219,12 @@ export function createWalkView(app, canvas, { enter, leave, openDoor }) {
     canvas.addEventListener(event, () => { drag = null })
   }
 
-  return { get active() { return active }, camera, stop, resize, update, travel }
+  function replaceMap(next) {
+    // A restored item can occupy the visitor's position or the current route.
+    if (next.blocked(x, z)) return stop()
+    map = next
+    if (trip) travel(trip.target.id)
+  }
+
+  return { get active() { return active }, camera, start, stop, resize, update, travel, replaceMap }
 }

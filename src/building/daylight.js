@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { BUILDING } from './layout.js'
-import { apronMaterial, lawnMaterial, mapBoxSurface } from './materials.js'
+import { lawnMaterial } from './materials.js'
 
 export function createDaylight(renderer, scene) {
   const ambient = new THREE.HemisphereLight('#e9f0ff', '#a49e87', 0.82)
@@ -68,6 +68,7 @@ const leafColors = ['#425934', '#688044', '#7c9252', '#587642', '#8c9e58'].map((
 
 function addTree(parent, x, z, scale, variant) {
   const tree = new THREE.Group()
+  tree.userData.tree = true
   parent.add(tree)
   tree.position.set(x, BUILDING.groundY, z)
   tree.scale.setScalar(scale)
@@ -131,21 +132,10 @@ export function createSurroundings() {
 
   for (const [index, [x, z, scale]] of [
     [-8.3, 5.4, 1.04], [6.6, 5.8, 1.08], [-6.9, -4.8, 1.00], [7.3, -5.8, 1.13],
-    [-12, -1.4, 1.34], [9.5, -12.0, 1.31], [-11, 17.7, 1.13], [10.2, 18.1, 1.29],
+    [-12, -1.4, 1.34], [9.5, -12.0, 1.31], [-15, BUILDING.frontZ + 12.7, 1.13], [12.5, BUILDING.frontZ + 13.1, 1.29],
     [-21, -10, 1.33], [-17, -18, 1.45], [-8.2, -20, 1.45], [1, -18, 1.19], [19, -16, 1.4],
-    [21, 6.2, 1.39], [-21, 9.2, 1.3], [16, 18, 1.26],
+    [21, 6.2, 1.39], [-21, 9.2, 1.3], [16, BUILDING.frontZ + 13, 1.26],
   ].entries()) addTree(group, x, z, scale, index)
 
-  group.add(createFrontWalkway())
   return group
-}
-
-export function createFrontWalkway() {
-  const paving = new THREE.BoxGeometry(1.65, 0.06, 1.98)
-  mapBoxSurface(paving, apronMaterial, 1.65, 0.06, 1.98)
-  const path = new THREE.Mesh(paving, apronMaterial)
-  path.name = 'Akses pejalan kaki antara kanopi dan jalan'
-  path.position.set(0, 0.005, BUILDING.frontZ + 4.08)
-  path.receiveShadow = true
-  return path
 }

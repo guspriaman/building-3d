@@ -188,13 +188,14 @@ export const roofMaterial = new THREE.MeshStandardMaterial({
 
 export const lawnMaterial = new THREE.MeshStandardMaterial({ color: '#c2c6ae', roughness: 0.97 })
 export const asphaltMaterial = new THREE.MeshStandardMaterial({ color: '#c5c6c2', roughness: 0.96 })
+export const andesiteMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97 })
 export const apronMaterial = new THREE.MeshStandardMaterial({ color: '#d3cabe', roughness: 0.92 })
 export const ceilingMaterial = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.94 })
 export const canopyCoverMaterial = new THREE.MeshStandardMaterial({ color: '#737d84', roughness: 0.52, metalness: 0.26 })
 
 const textureSurfaces = [
   { materials: [wallMaterial, whitePlasterMaterial], scale: 1.45, relief: 0.011 },
-  { materials: [apronMaterial, batakoMaterial, columnMaterial, foundationMaterial, structuralBeamMaterial, sillMaterial, mortarMaterial], scale: 1.28, relief: 0.015 },
+  { materials: [apronMaterial, andesiteMaterial, batakoMaterial, columnMaterial, foundationMaterial, structuralBeamMaterial, sillMaterial, mortarMaterial], scale: 1.28, relief: 0.015 },
   { materials: [floorTileMaterial, floorTileAlternateMaterial], scale: 1.06, relief: 0.006 },
   { materials: [doorMaterial, doorPanelMaterial, doorFrameMaterial, furnitureWoodMaterial, clerestoryFrameMaterial], scale: 1.43, relief: 0.008 },
   { materials: [mattressMaterial, beddingMaterial], scale: 0.56, relief: 0.0035, repeat: 1.8 },

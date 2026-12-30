@@ -5,7 +5,7 @@ const metre = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
 const isWindowSpan = ({ axis, from }) =>
   axis === 'z' && ['A', 'D'].includes(from[0]) && Number(from.slice(1)) >= 2
 
-export function createFoundationView(app, { scene, camera, orbit, beam, foundations, enter, leave, refreshShadows }) {
+export function createFoundationView(app, { scene, camera, orbit, beam, bathBeams, foundations, bathBase, hasTerrace, enter, leave, refreshShadows }) {
   const toggle = app.querySelector('#foundation-toggle')
   const controls = app.querySelector('#foundation-controls')
   const close = app.querySelector('#foundation-close')
@@ -15,23 +15,24 @@ export function createFoundationView(app, { scene, camera, orbit, beam, foundati
   const info = app.querySelector('#foundation-selection')
   const angle = app.querySelector('#foundation-angle')
   const labels = app.querySelector('#foundation-tags')
-  const grid = new GridHelper(16, 16, '#9fb3b0', '#c7d3d0')
+  const grid = new GridHelper(BUILDING.depth + 8, BUILDING.depth + 8, '#9fb3b0', '#c7d3d0')
   const bounds = new Box3()
   for (const poer of foundations) bounds.expandByObject(poer)
   grid.position.set(0, bounds.min.y - 0.018, (BUILDING.backZ + BUILDING.frontZ) / 2)
   grid.visible = false
   scene.add(grid)
 
-  const beams = beam.children.map((mesh) => ({
+  const allBeams = [...beam.children, ...bathBeams.flatMap(p => p.children)].map((mesh) => ({
     ...mesh.userData.sloof, mesh, key: mesh.name, label: mesh.name, material: mesh.material, initiallyVisible: mesh.visible,
   }))
-  const poers = foundations.map((root) => {
+  const allPoers = [...foundations, ...bathBase.filter(p => p.userData.gridCode)].map((root) => {
     const code = root.userData.gridCode
-    const meshes = root.children.filter((mesh) => mesh.geometry?.type === 'BoxGeometry')
+    const members = code === 'K2' ? bathBase : [root]
+    const meshes = members.flatMap(p => p.children).filter((mesh) => mesh.geometry?.type === 'BoxGeometry')
     const marker = document.createElement('span')
-    marker.textContent = code
+    marker.textContent = `${code} · ${metre.format(BUILDING.frontZ - root.position.z)} m`
     labels.appendChild(marker)
-    const height = bounds.setFromObject(root).max.y - root.position.y
+    const height = Math.max(...members.map(p => bounds.setFromObject(p).max.y)) - root.position.y
     return { root, code, meshes, materials: meshes.map((mesh) => mesh.material), marker, height, key: code, label: `Poer ${code}` }
   })
   const front = document.createElement('span')
@@ -45,18 +46,20 @@ export function createFoundationView(app, { scene, camera, orbit, beam, foundati
     selected: new MeshStandardMaterial({ color: '#d39221', roughness: 0.64 }),
   }
   const elements = new Map([
-    ...poers.flatMap((poer) => poer.meshes.map((mesh) => [mesh, poer])),
-    ...beams.map((item) => [item.mesh, item]),
+    ...allPoers.flatMap((poer) => poer.meshes.map((mesh) => [mesh, poer])),
+    ...allBeams.map((item) => [item.mesh, item]),
   ])
   const projected = new Vector3()
   let active = false
   let overhead = false
   let selected = null
+  let beams = allBeams, poers = allPoers
   let visibleBeams = beams
 
   function frame() {
-    const center = (BUILDING.backZ + BUILDING.frontZ) / 2
-    const view = overhead ? new Vector3(0, 18.76, 0.02) : new Vector3(8.2, 12.96, 13.8)
+    const center = (BUILDING.backZ + BUILDING.frontZ) / 2 + (hasTerrace() ? 1.5 : 0)
+    const view = overhead ? new Vector3(0, 23.5, 0.02) : new Vector3(10, 15.8, 16.8)
+    if (hasTerrace()) view.multiplyScalar(1.18)
     const direction = view.clone().normalize()
     const screenRight = new Vector3(direction.z, 0, -direction.x).normalize()
     const halfHeight = view.length() * Math.tan(camera.fov * Math.PI / 360) / camera.zoom
@@ -96,6 +99,8 @@ export function createFoundationView(app, { scene, camera, orbit, beam, foundati
       const { x, z } = item.root.userData.assembled
       const neighbors = links.map(({ from, to }) => from === item.code ? to : from)
       info.textContent = `Poer ${item.code} · X ${metre.format(x)} m · Z ${metre.format(z)} m. Terhubung ke ${neighbors.join(', ')}.`
+    } else if (item.grid) {
+      info.textContent = item.label + ' · ' + metre.format(item.span) + ' m antarsumbu. Bertemu sloof ' + item.grid + ' dan poer K2. Tumpuan perlu verifikasi.'
     } else {
       const axis = item.axis === 'x' ? 'Melintang' : 'Memanjang'
       info.textContent = `${item.label} · ${axis} · Bentang antarsumbu ${metre.format(item.span)} m. Ujung di poer ${item.from} dan ${item.to}.`
@@ -104,7 +109,7 @@ export function createFoundationView(app, { scene, camera, orbit, beam, foundati
 
   function updateFilter() {
     const mode = filter.value
-    visibleBeams = beams.filter((item) => mode === 'all' || mode === item.axis || (mode === 'windows' && isWindowSpan(item)))
+    visibleBeams = beams.filter((item) => mode === 'all' || (mode === 'terrace' && item.terrace) || (mode === 'bath' && item.grid) || mode === item.axis || (mode === 'windows' && isWindowSpan(item)))
     for (const item of beams) item.mesh.visible = visibleBeams.includes(item)
     picker.replaceChildren(new Option('Pilih komponen', ''))
     for (const [label, entries] of [
@@ -132,6 +137,11 @@ export function createFoundationView(app, { scene, camera, orbit, beam, foundati
     controls.hidden = labels.hidden = false
     toggle.setAttribute('aria-expanded', 'true')
     grid.visible = true
+    const enabled = hasTerrace()
+    filter.querySelector('[value="terrace"]').hidden = !enabled
+    beams = allBeams.filter(b => enabled || !b.terrace)
+    poers = allPoers.filter(p => enabled || !p.root.userData.terrace)
+    for (const p of allPoers) p.marker.hidden = !poers.includes(p)
     filter.value = 'all'
     updateFilter()
     setAngle(false)
@@ -177,7 +187,7 @@ export function createFoundationView(app, { scene, camera, orbit, beam, foundati
     start, stop,
     resize: () => { if (active) frame() },
     pick(raycaster) {
-      const hit = raycaster.intersectObjects([...elements.keys()].filter((mesh) => mesh.visible))[0]
+      const hit = raycaster.intersectObjects([...elements.keys()].filter((mesh) => mesh.visible && mesh.parent.visible))[0]
       select(hit ? elements.get(hit.object) : null)
     },
     renderLabels() {
@@ -186,7 +196,7 @@ export function createFoundationView(app, { scene, camera, orbit, beam, foundati
         const { x, y, z } = root.position
         placeLabel(marker, x, y + height + 0.13, z)
       }
-      placeLabel(front, 0, grid.position.y, BUILDING.frontZ + 1.45)
+      placeLabel(front, 0, grid.position.y, BUILDING.frontZ + (hasTerrace() ? 4.1 : 1.45))
     },
   }
 }

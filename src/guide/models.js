@@ -1,21 +1,23 @@
 import * as THREE from 'three'
-import { MODULES } from '../building/layout.js'
+import { FRONT, REAR, HALL, BEDROOM_DOORS, DINING_EXIT, MODULES, ENSUITE } from '../building/layout.js'
 import {
   addFrontWallBeamGuides,
   addLintelGuides,
   addOpeningJambGuides,
   addWindowFoundationGuides,
-  createBuildingModule,
+  createEnsuiteFrame, createBuildingModule,
   createColumnComponents,
   createFoundationBeamComponent,
   createFoundationComponents,
-  createFrontCanopy,
+  createFrontCanopy, createTerraceFrame,
   createFrontSite,
   createLightSteelRoofFrameComponent,
   createUpperRingBeamComponent,
-  createWallComponents,
+  createWallComponents, createWindowShades,
   createWallFinishComponents,
 } from '../building/createModule.js'
+import { furnitureItems, readLayout } from '../building/furniture-layout.js'
+import { createColumnFinishes } from '../building/column-finishes.js'
 import { createRoof } from '../building/createRoof.js'
 import { createElectricalInstallation } from '../building/createElectrical.js'
 
@@ -26,7 +28,11 @@ function grouped(objects) {
 }
 
 function floors(filter = () => true) {
-  return MODULES.filter(filter).map(createBuildingModule)
+  const modules = MODULES.filter(filter).map(createBuildingModule)
+  if (typeof window !== 'undefined') {
+    try { readLayout(furnitureItems(modules)) } catch { /* Gunakan susunan awal tanpa penyimpanan lokal. */ }
+  }
+  return modules
 }
 
 function getWalls(...ids) {
@@ -43,11 +49,10 @@ function finishedWalls(walls, finishes = createWallFinishComponents(walls)) {
 }
 
 function getDoors() {
-  const examples = getWalls('wall-front-facade', 'wall-partition-depan-kiri', 'wall-back-2')
+  const examples = getWalls('wall-front-facade', BEDROOM_DOORS.second.id, ENSUITE.doorId, DINING_EXIT.id, 'wall-back-2')
   return examples.map((wall, index) => {
-    const leaf = wall.userData.openingLeaves[0]
-    const assembly = leaf.parent
-    assembly.position.set([-1.7, 0.25, 1.75][index], 0, 0)
+    const { assembly } = wall.userData.passages[0]
+    assembly.position.set([-2.6, -1.04, 0.19, 1.47, 2.80][index], 0, 0)
     assembly.rotation.y = 0
     return assembly
   })
@@ -63,27 +68,62 @@ function frontSitePreview() {
   return site
 }
 
+function bathParts(...types) {
+  return createEnsuiteFrame().filter(p => types.includes(p.userData.componentType))
+}
+
+function withColumnFinishes(parts) {
+  const modules = new Map(parts.map(part => [part.userData.moduleId, part]))
+  const floors = parts.filter(part => part.userData.componentType === 'floor')
+  const finishes = createColumnFinishes(modules, floors)
+  return grouped([...parts, finishes.group])
+}
+
+function facadeModel(view) {
+  const house = view === 'house'
+  const site = view === 'street' ? frontSitePreview() : createFrontSite()
+  const canopy = createFrontCanopy()
+  const walls = house ? createWallComponents() : getWalls('wall-front-facade')
+  const columns = createColumnComponents().filter(c => house || c.position.z === FRONT.front)
+  const ring = createUpperRingBeamComponent()
+  const parts = [...finishedWalls(walls), ...createWindowShades(), ...columns, ...createTerraceFrame(), createRoof()]
+  if (house) parts.push(...floors(), ...createEnsuiteFrame(), ring)
+  if (house || view === 'canopy') parts.push(...site.children.filter(part => part.userData.paving))
+  // Reuse the same porch fixtures and mount points as the main viewer.
+  createElectricalInstallation(canopy.lighting, house ? walls : createWallComponents())
+  if (view === 'street') parts.push(site)
+  parts.push(canopy.group)
+  return withColumnFinishes(parts)
+}
+
 const models = {
-  rumah() {
-    const site = createFrontSite()
-    const concrete = site.getObjectByName('Lantai beton cor bawah kanopi')
-    return grouped([
-      ...floors(), ...finishedWalls(createWallComponents()), ...createColumnComponents(),
-      createUpperRingBeamComponent(), createRoof(), createFrontCanopy().group, concrete,
-    ])
-  },
-  'denah-lantai': () => grouped(floors()),
-  'ruang-kerja': () => grouped(floors(({ type }) => type === 'office')),
+  rumah: () => facadeModel('house'),
+  'denah-lantai': () => withColumnFinishes([
+    ...floors(), ...createColumnComponents(), ...createEnsuiteFrame(), ...finishedWalls(createWallComponents()),
+  ]),
+  'ruang-kerja': () => grouped(floors(({ id }) => id === 'middle-right-bedroom')),
+  'ruang-makan': () => grouped([
+    ...createEnsuiteFrame().filter(p => p.userData.moduleId === 'km-K1'),
+    ...floors(({ id }) => id === 'rear-center' || id === 'rear-dining'),
+    ...finishedWalls(getWalls('wall-back-2', 'wall-back-1', DINING_EXIT.id, BEDROOM_DOORS.master.id, BEDROOM_DOORS.third.id)),
+    ...createColumnComponents().filter(({ position }) => position.z <= REAR.front && position.x <= HALL.right),
+  ]),
   'ruang-tamu': () => grouped(floors(({ id }) => id === 'front-open')),
-  'kamar-tidur': () => grouped(floors(({ type }) => type.startsWith('bedroom'))),
+  'kamar-tidur': () => grouped([...floors(({ type }) => type.startsWith('bedroom')),
+    ...createEnsuiteFrame(), ...finishedWalls(getWalls(ENSUITE.doorId, ENSUITE.partitionId))]),
+  'kamar-mandi': () => grouped([
+    ...floors(({ id }) => id === 'middle-left-bedroom'),
+    ...createEnsuiteFrame(), ...finishedWalls(getWalls(ENSUITE.doorId, ENSUITE.partitionId, 'wall-left-middle', BEDROOM_DOORS.master.id)),
+    ...createColumnComponents().filter(({ position }) => position.x === ENSUITE.left && position.z === ENSUITE.back),
+  ]),
   dinding() {
     const [raw, plastered] = getWalls('wall-left-front', 'wall-right-front')
-    return grouped([raw, ...finishedWalls([plastered]), ...createColumnComponents().filter((column) => column.position.z >= 1)])
+    return grouped([raw, ...finishedWalls([plastered]), ...createColumnComponents().filter((column) => column.position.z >= FRONT.back)])
   },
   pintu: () => grouped(getDoors()),
-  'jendela-ventilasi': () => grouped(finishedWalls(getWalls('wall-front-facade', 'wall-left-middle'))),
-  'pondasi-sloof': () => grouped([...createFoundationComponents(), createFoundationBeamComponent()]),
-  'kolom-ring-balok': () => grouped([...createColumnComponents(), createUpperRingBeamComponent()]),
+  'jendela-ventilasi': () => grouped([...createWindowShades(), ...finishedWalls(getWalls('wall-front-facade', 'wall-left-front', 'wall-right-front', 'wall-left-middle', 'wall-right-middle')), ...createEnsuiteFrame().filter(p => p.userData.moduleId === 'km-K3')]),
+  'pondasi-sloof': () => grouped([...createTerraceFrame().filter(p => p.userData.componentType.startsWith('foundation')), ...createFoundationComponents(), createFoundationBeamComponent(), ...bathParts('foundationBeam', 'foundation')]),
+  'kolom-ring-balok': () => grouped([...createTerraceFrame().filter(p => !p.userData.componentType.startsWith('foundation')), ...createColumnComponents(), createUpperRingBeamComponent(), ...bathParts('column', 'ringBeam', 'lintel')]),
   'pengaku-bukaan'() {
     const walls = createWallComponents()
     const finishes = createWallFinishComponents(walls)
@@ -93,7 +133,7 @@ const models = {
       ...addOpeningJambGuides(walls, finishes), ...addWindowFoundationGuides(walls, foundations),
     ]
     for (const guide of guides) guide.visible = true
-    return grouped([...finishedWalls(walls, finishes), ...foundations])
+    return grouped([...finishedWalls(walls, finishes), ...createEnsuiteFrame(), ...foundations])
   },
   'atap-limasan': () => createRoof(),
   'rangka-atap': () => grouped([createUpperRingBeamComponent(), createLightSteelRoofFrameComponent()]),
@@ -103,7 +143,7 @@ const models = {
     for (const part of [...fixtures.children]) {
       if (part.userData.deviceType !== 'light') part.removeFromParent()
     }
-    return grouped([createUpperRingBeamComponent(), ceilings, fixtures])
+    return grouped([createUpperRingBeamComponent(), ...bathParts('ringBeam'), ceilings, fixtures])
   },
   'instalasi-listrik'() {
     const canopy = createFrontCanopy()
@@ -111,8 +151,8 @@ const models = {
     routes.visible = true
     return grouped([...floors(), routes, fixtures, canopy.group])
   },
-  kanopi: () => grouped([...finishedWalls(getWalls('wall-front-facade')), createFrontCanopy().group]),
-  'halaman-jalan': () => grouped([...finishedWalls(getWalls('wall-front-facade')), createFrontCanopy().group, frontSitePreview()]),
+  kanopi: () => facadeModel('canopy'),
+  'halaman-jalan': () => facadeModel('street'),
 }
 
 export function createGuideModel(id) {

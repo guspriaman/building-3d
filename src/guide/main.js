@@ -11,7 +11,7 @@ let viewer
 
 function showView(interactive) {
   canvasHost.hidden = !interactive
-  picture.hidden = interactive
+  picture.toggleAttribute('hidden', interactive)
   reset.hidden = !interactive
   modelButton.setAttribute('aria-pressed', String(interactive))
   imageButton.setAttribute('aria-pressed', String(!interactive))

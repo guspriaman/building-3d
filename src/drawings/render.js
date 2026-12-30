@@ -62,7 +62,7 @@ export function drawingPage() {
       <button type="button" onclick="window.print()">Cetak A3</button>
     </div>
     <h1>Denah dan potongan rumah</h1>
-    <p>Tiga lembar koordinasi dari model. Cetak A3 lanskap pada 100% untuk mempertahankan skala 1:75.</p>
+    <p>Empat lembar koordinasi. Cetak A3 lanskap pada 100% untuk mempertahankan skala denah 1:100, potongan rumah 1:75 dan detail Kamar 1 pada 1:25.</p>
     <nav aria-label="Lembar gambar">${sheetNav}</nav>
   </header>
   <main>${drawings}</main>

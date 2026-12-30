@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { BUILDING, COLUMN_GRID_X, MODULES } from './layout.js'
+import { BUILDING, BEDROOM_DOORS, gridAtRow, LEFT, HALL, RIGHT, FRONT, MIDDLE, REAR, MODULES, ENSUITE, wallFaceOffset } from './layout.js'
 import { ceilingMaterial } from './materials.js'
 import { createElectricalPlan, projectedCrossings } from './electrical-plan.js'
 
@@ -9,7 +9,7 @@ const beamTopY = BUILDING.wallHeight + BUILDING.upperRingBeamHeight / 2
 const beamHalfWidth = BUILDING.upperRingBeamWidth / 2
 const ceilingThickness = 0.018
 const deviceWallOffset = BUILDING.wallThickness / 2 + 0.025
-const frontCeilingZ = 3
+const frontCeilingZ = FRONT.center
 
 const fixtureMaterial = new THREE.MeshStandardMaterial({ color: '#dddcd4', metalness: 0.22, roughness: 0.48 })
 const diffuserOffMaterial = new THREE.MeshStandardMaterial({ color: '#deded8', roughness: 0.42 })
@@ -53,57 +53,68 @@ const south = 0
 const roomOutlets = [
   {
     points: [
-      wallPoint('Stopkontak meja kerja', -4.5, -1.46, 0.95, east),
-      wallPoint('Stopkontak umum ruang kerja', -1.5, -1.22, 0.35, west),
+      wallPoint('Stopkontak meja kerja kamar 2', RIGHT.right, MIDDLE.center - 0.76, 0.95, west),
+      wallPoint('Stopkontak umum kamar 2', HALL.right, MIDDLE.center + 0.42, 0.35, east),
     ],
   },
   {
     points: [
-      wallPoint('Stopkontak sisi dalam kamar depan kanan', 1.5, -0.47, 0.35, east),
-      wallPoint('Stopkontak sisi luar kamar depan kanan', 4.5, -1.80, 0.35, west),
+      wallPoint('Stopkontak nakas kamar utama', LEFT.left, MIDDLE.front - 0.55, 0.68, east),
+      wallPoint('Stopkontak meja kerja kamar utama', LEFT.right - 0.86, MIDDLE.front, 0.95, north),
     ],
   },
-  ...[-1, 1].map((side) => {
-    const room = `kamar belakang ${side < 0 ? 'kiri' : 'kanan'}`
-    return {
-      points: [
-        wallPoint(`Stopkontak sisi lorong ${room}`, side * 1.5, -4.82, 0.35, side * east),
-        wallPoint(`Stopkontak dinding belakang ${room}`, side * 3.08, -6, 0.35, south),
-      ],
-    }
-  }),
+  {
+    points: [
+      wallPoint('Stopkontak sisi lorong kamar 3', HALL.right, REAR.front - 1.82, 0.35, east),
+      wallPoint('Stopkontak meja kerja kamar 3', RIGHT.right - 0.78, REAR.front, 0.95, north),
+    ],
+  },
+  {
+    points: [
+      wallPoint('Stopkontak dinding kiri ruang makan', LEFT.left, REAR.front - 1.82, 0.35, east),
+      wallPoint('Stopkontak dinding belakang ruang makan', -3.08, BUILDING.backZ, 0.35, south),
+    ],
+  },
 ]
 const livingOutlets = [
-  wallPoint('Stopkontak TV', -2.37, 1, 0.95, south),
-  wallPoint('Stopkontak ujung sofa dinding kiri', -4.5, 1.45, 0.50, east),
+  wallPoint('Stopkontak TV', LEFT.center, MIDDLE.front, 0.95, south),
+  wallPoint('Stopkontak ujung sofa dinding kiri', LEFT.left, FRONT.back + 1.25, 0.50, east),
   {
-    ...wallPoint('Stopkontak antara jendela kiri dan pintu utama', -1.83, 5, 0.90, north),
+    ...wallPoint('Stopkontak antara jendela kiri dan pintu utama', -1.83, BUILDING.frontZ, 0.90, north),
     riserOffset: 0.38, surfaceOffset: 0.18, transitionCap: 3.47,
   },
 ]
 const lightingZones = [
   {
-    label: 'Ruang kerja',
-    lamps: [['Lampu utama ruang kerja', -3, -1]],
-    control: wallPoint('Sakelar ruang kerja', -2.80, 1, 1.16, north),
+    label: 'Kamar 2',
+    lamps: [['Lampu utama kamar 2', RIGHT.center, MIDDLE.center]],
+    control: wallPoint('Sakelar kamar 2', HALL.right, BEDROOM_DOORS.second.z + 0.72, 1.16, east),
   },
   {
-    label: 'Kamar depan kanan',
-    lamps: [['Lampu utama kamar depan kanan', 3, -1]],
-    control: wallPoint('Sakelar kamar depan kanan', 2.80, 1, 1.16, north),
+    label: 'Kamar utama',
+    lamps: [['Lampu kamar utama', LEFT.center, MIDDLE.center]],
+    control: wallPoint('Sakelar kamar utama', BEDROOM_DOORS.master.x - 0.72, MIDDLE.back, 1.16, south),
   },
-  ...[-1, 1].map((side) => {
-    const sideLabel = side < 0 ? 'kiri' : 'kanan'
-    return {
-      label: `Kamar belakang ${sideLabel}`,
-      lamps: [[`Lampu utama kamar belakang ${sideLabel}`, side * 3, -4.5]],
-      control: wallPoint(`Sakelar kamar belakang ${sideLabel}`, side * 1.5, -4.60, 1.16, side * east),
-    }
-  }),
+  {
+    label: 'Kamar mandi dalam',
+    lamps: [['Lampu kamar mandi', ENSUITE.centerX, ENSUITE.centerZ]],
+    control: wallPoint('Sakelar luar kamar mandi', ENSUITE.right, ENSUITE.front - 0.31, 1.16, east),
+    beamAngle: 18,
+  },
+  {
+    label: 'Kamar 3',
+    lamps: [['Lampu utama kamar 3', RIGHT.center, REAR.center]],
+    control: wallPoint('Sakelar kamar 3', HALL.right, REAR.front - 1.60, 1.16, east),
+  },
+  {
+    label: 'Ruang makan',
+    lamps: [['Lampu ruang makan', LEFT.center, REAR.center]],
+    control: wallPoint('Sakelar ruang makan', BEDROOM_DOORS.master.x - 0.96, REAR.front, 1.16, north),
+  },
   {
     label: 'Lorong',
-    lamps: [['Lampu lorong tengah', 0, -1], ['Lampu lorong belakang', 0, -4.5]],
-    control: wallPoint('Sakelar lorong', 1.5, 0.64, 1.16, west),
+    lamps: [['Lampu lorong tengah', HALL.center, MIDDLE.center], ['Lampu lorong belakang', HALL.center, REAR.center]],
+    control: wallPoint('Sakelar lorong', HALL.left, MIDDLE.front - 0.36, 1.16, east),
     beamAngle: 24,
   },
   {
@@ -112,7 +123,7 @@ const lightingZones = [
       ['Lampu taman sejajar tiang kiri', -1.5, frontCeilingZ],
       ['Lampu taman sejajar tiang kanan', 1.5, frontCeilingZ],
     ],
-    control: wallPoint('Sakelar area depan', 2.02, 5, 1.16, north),
+    control: wallPoint('Sakelar area depan', 2.02, BUILDING.frontZ, 1.16, north),
     beamAngle: 36,
   },
 ]
@@ -226,18 +237,18 @@ function renderCircuit(circuit) {
   return group
 }
 
-function createCeilingPanel(module) {
+function createCeilingPanel(module, bathroom = false) {
   const [x, , z] = module.position
   const halfWidth = module.width / 2 - beamHalfWidth
   const halfDepth = module.depth / 2 - beamHalfWidth
   const headHalfSize = BUILDING.upperColumnHeadSize / 2
   const notchDepth = headHalfSize - beamHalfWidth
-  const headSpans = COLUMN_GRID_X.map((columnX) => [
-    Math.max(-halfWidth, columnX - x - headHalfSize),
-    Math.min(halfWidth, columnX - x + headHalfSize),
-  ]).filter(([start, end]) => start < end)
-
   function ceilingEdge(edgeZ, notchZ) {
+    const isFacade = module.type === 'front' && edgeZ > 0
+    const headSpans = gridAtRow(isFacade ? 0 : 1).map((columnX) => [
+      Math.max(-halfWidth, columnX - x - headHalfSize),
+      Math.min(halfWidth, columnX - x + headHalfSize),
+    ]).filter(([start, end]) => start < end)
     const points = []
     let cursor = -halfWidth
     for (const [start, end] of headSpans) {
@@ -249,14 +260,30 @@ function createCeilingPanel(module) {
     return points
   }
 
-  const outline = [
+  let outline = [
     ...ceilingEdge(-halfDepth, -halfDepth + notchDepth),
     ...ceilingEdge(halfDepth, halfDepth - notchDepth).reverse(),
   ]
+  if (module.id === 'middle-left-bedroom') {
+    const dx = ENSUITE.right - x
+    const dz = ENSUITE.front - z
+    const edge = bathroom ? dx - wallFaceOffset : dx + wallFaceOffset
+    const end = bathroom ? dz - wallFaceOffset : dz + wallFaceOffset
+    // Kedua panel mengikuti muka partisi dan takikan kepala kolom A3.
+    outline = bathroom ? [
+      [-halfWidth, -halfDepth + notchDepth], [-halfWidth + notchDepth, -halfDepth + notchDepth],
+      [-halfWidth + notchDepth, -halfDepth], [edge, -halfDepth],
+      [edge, end], [-halfWidth, end],
+    ] : [
+      [-halfWidth, end], [edge, end], [edge, -halfDepth],
+      ...ceilingEdge(-halfDepth, -halfDepth + notchDepth).filter(([u]) => u > edge),
+      ...ceilingEdge(halfDepth, halfDepth - notchDepth).reverse(),
+    ]
+  }
   const shape = new THREE.Shape(outline.map(([pointX, pointZ]) => new THREE.Vector2(pointX, -pointZ)))
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: ceilingThickness, bevelEnabled: false })
   const ceiling = new THREE.Mesh(geometry, ceilingMaterial)
-  ceiling.name = `Plafon ${module.label}`
+  ceiling.name = bathroom ? 'Plafon kamar mandi dalam' : `Plafon ${module.label}`
   ceiling.rotation.x = -Math.PI / 2
   ceiling.position.set(x, beamSoffitY, z)
   ceiling.castShadow = ceiling.receiveShadow = true
@@ -275,6 +302,7 @@ export function createElectricalInstallation(canopyLighting, walls = []) {
   const lightingSwitches = new Map()
 
   for (const module of MODULES) ceilings.add(createCeilingPanel(module))
+  ceilings.add(createCeilingPanel(MODULES.find(module => module.id === 'middle-left-bedroom'), true))
   makeWallDevice(fixtures, panel, 'panel')
   for (const { label, lamps, control, beamAngle = 29 } of lightingZones) {
     const device = makeWallDevice(fixtures, control, 'switch')
@@ -289,11 +317,11 @@ export function createElectricalInstallation(canopyLighting, walls = []) {
   if (canopyLighting) {
     const switchPoint = wallPoint('Sakelar kanopi dekat pintu utama', -1.87, BUILDING.frontZ, 1.16, north)
     const device = makeWallDevice(fixtures, switchPoint, 'switch')
-    const lamps = canopyLighting.mounts.map((mount, index) => createCeilingLamp(canopyLighting.parent,
+    const lamps = canopyLighting.mounts.map((mount, index) => createCeilingLamp(mount.parent,
       `Lampu kanopi ${index === 0 ? 'kiri' : 'kanan'}`, mount.x, mount.z, 35, mount.y, BUILDING.groundY))
     const control = createLightingControl(device, 'Kanopi', lamps)
     lightingSwitches.set(device, control)
-    canopySwitch = { device, control, switchPoint }
+    canopySwitch = { device, control, switchPoint, lamps }
   }
 
   const circuitInputs = {
@@ -301,7 +329,7 @@ export function createElectricalInstallation(canopyLighting, walls = []) {
     canopy: canopyLighting && { ...canopyLighting, switchPoint: canopySwitch.switchPoint },
   }
   const circuits = createElectricalPlan({ ...circuitInputs, walls })
-  const surfaceCircuits = walls.length ? createElectricalPlan(circuitInputs) : circuits
+  const surfaceCircuits = walls.length ? createElectricalPlan(circuitInputs) : [...circuits]
   const routeModes = new Map()
   for (const [mode, plans] of [['concealed', circuits], ['surface', surfaceCircuits]]) {
     const routeGroups = new Map()
@@ -329,6 +357,37 @@ export function createElectricalInstallation(canopyLighting, walls = []) {
     crossingMarkers.add(mark)
   }
   routes.add(crossingMarkers)
-  const canopyLights = canopySwitch && { ...canopySwitch, routes: routeModes.get('concealed').routeGroups.get('L2') }
-  return { ceilings, fixtures, routes, lightingSwitches, canopyLights, circuits, surfaceCircuits, routeModes, crossings, crossingMarkers }
+  // Keep a single switch and pair of lamps. Only L2 changes between canopy sizes.
+  const cache = new Map()
+  function setCanopyLighting(lighting) {
+    if (!canopySwitch || !lighting) return
+    const { lamps, switchPoint } = canopySwitch
+    lighting.mounts.forEach(({ x, y, z, parent }, i) => {
+      const fixture = lamps[i].light.parent
+      if (fixture.parent !== parent) parent.add(fixture)
+      fixture.position.set(x, y, z)
+      lamps[i].light.target.position.y = BUILDING.groundY - y
+    })
+    for (const [mode, { routeGroups, plans }] of routeModes) {
+      const index = plans.findIndex(plan => plan.id === 'L2')
+      const previous = routeGroups.get('L2')
+      if (!cache.has(mode)) cache.set(mode, new Map([[canopyLighting, { plan: plans[index], group: previous }]]))
+      const variants = cache.get(mode)
+      if (!variants.has(lighting)) {
+        const inputs = { ...circuitInputs, canopy: { ...lighting, switchPoint } }
+        if (mode === 'concealed') inputs.walls = walls
+        const plan = createElectricalPlan(inputs).find(c => c.id === 'L2')
+        variants.set(lighting, { plan, group: renderCircuit(plan) })
+      }
+      const { plan, group } = variants.get(lighting)
+      if (group === previous) continue
+      routes.remove(previous)
+      group.visible = previous.visible
+      routes.add(group)
+      routeGroups.set('L2', group)
+      plans[index] = plan
+    }
+  }
+  const canopyLights = canopySwitch && { ...canopySwitch, get routes() { return routeModes.get('concealed').routeGroups.get('L2') } }
+  return { ceilings, fixtures, routes, lightingSwitches, canopyLights, setCanopyLighting, circuits, surfaceCircuits, routeModes, crossings, crossingMarkers }
 }

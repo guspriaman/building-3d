@@ -7,7 +7,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:electrical": "node scripts/check-electrical-layout.mjs"
+    "check:electrical": "node scripts/check-electrical-layout.mjs",
+    "check:plumbing": "node scripts/check-plumbing.mjs",
+    "check:furniture": "node scripts/check-furniture.mjs",
+    "check:columns": "node scripts/check-column-finishes.mjs",
+    "check:structure": "node scripts/check-structure.mjs",
+    "check:canopy": "node scripts/check-canopy.mjs",
+    "check:facade": "node scripts/check-facade.mjs",
+    "check:ensuite": "node scripts/check-ensuite.mjs"
   },
   "dependencies": {
     "three": "^0.185.1"

@@ -3,17 +3,17 @@ import { BUILDING } from './layout.js'
 export const circuitOptions = [
   ['L1', 'Lampu dalam rumah', '#f7a94f'],
   ['L2', 'Lampu kanopi', '#ef8098'],
-  ['S1', 'Stopkontak kerja dan kamar depan', '#52b5ff'],
-  ['S2', 'Stopkontak kamar belakang', '#68d4bb'],
+  ['S1', 'Stopkontak kamar utama dan kamar 2', '#52b5ff'],
+  ['S2', 'Stopkontak kamar 3 dan ruang makan', '#68d4bb'],
   ['S3', 'Stopkontak ruang tamu', '#ad9bfa'],
 ]
 
 const lanes = [
-  { x: -0.26, y: 4.210, z: 4.49 },
-  { x: -0.67, y: 4.179, z: 4.56 },
-  { x: 0.22, y: 4.280, z: 4.42 },
-  { x: 0.58, y: 4.322, z: 4.35 },
-  { x: 0.92, y: 4.364, z: 4.28 },
+  { x: -0.26, y: 4.210, z: BUILDING.frontZ - 0.51 },
+  { x: -0.67, y: 4.179, z: BUILDING.frontZ - 0.44 },
+  { x: 0.22, y: 4.280, z: BUILDING.frontZ - 0.58 },
+  { x: 0.58, y: 4.322, z: BUILDING.frontZ - 0.65 },
+  { x: 0.92, y: 4.364, z: BUILDING.frontZ - 0.72 },
 ]
 const soffit = BUILDING.wallHeight - BUILDING.upperRingBeamHeight / 2
 const wallTubeOffset = 0.107
@@ -108,10 +108,10 @@ export function createElectricalPlan({ panel, lightingZones, frontOutlets, rearO
     } else if (circuit.id === 'L2') {
       addWall(canopy.switchPoint)
       const { exitZ, facadeZ, transitY, mounts } = canopy
-      const crossingX = -1.94
+      const { crossingX } = canopy
       const lampZ = snap(facadeZ + mounts[0].z)
       const lampFeedY = snap(mounts[0].y - 0.085)
-      const crossingRow = 4.73
+      const crossingRow = snap(BUILDING.frontZ - 0.27)
       tap(crossingX, crossingRow)
       add('exterior', 'Lintasan permukaan fasad ke kanopi', [[crossingX, y, crossingRow], [crossingX, y, exitZ],
         [crossingX, transitY, exitZ], [crossingX, transitY, lampZ], [crossingX, lampFeedY, lampZ]])

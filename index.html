@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Penyusun bangunan 3D modular berukuran 9 × 11 meter"
+      content="Penyusun bangunan 3D modular berukuran 9 × 14 meter"
     />
     <title>Modular Building 3D</title>
   </head>
@@ -22,6 +22,10 @@
 
       <nav class="walk-toolbar" aria-label="Mode tampilan 3D">
         <div class="view-mode-buttons">
+          <button id="furniture-toggle" class="button walk-entry" type="button" aria-controls="furniture-panel" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 19v-8a2 2 0 0 1 4 0v3h10v-3a2 2 0 0 1 4 0v8H3Zm2 0v2m14-2v2M5 9V6a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3"/></svg>
+            Atur perabot
+          </button>
           <button id="section-toggle" class="button walk-entry" type="button" aria-pressed="false" aria-controls="section-controls">Potongan &amp; Ukur</button>
           <button id="walk-toggle" class="button button--primary walk-entry" type="button" aria-pressed="false" aria-controls="walk-controls">Jelajah rumah</button>
         </div>
@@ -34,6 +38,7 @@
           <label for="section-preset">Bidang potong</label>
           <select id="section-preset">
             <option value="B" selected>B–B · Melintang lewat jendela tinggi</option>
+            <option value="C">C–C · Lewat pintu kamar mandi</option>
             <option value="A">A–A · Memanjang dari jalan</option>
           </select>
           <div class="section-offset-label">
@@ -53,6 +58,49 @@
             <div><dt>Beda tinggi</dt><dd></dd></div>
           </dl>
         </section>
+        <section id="water-controls" hidden class="walk-controls foundation-controls" aria-label="Kontrol pipa kamar mandi">
+          <div class="foundation-heading">
+            <h2>Jalur air · Kamar 1</h2>
+            <button id="water-close" class="button" type="button">Tutup</button>
+          </div>
+          <div id="water-systems" aria-label="Pilih jaringan pipa"></div>
+          <p id="water-info" role="status"></p>
+          <div class="water-actions">
+            <button id="water-split" class="button button--primary" type="button">Pisahkan pipa</button>
+            <button id="water-join" class="button" type="button">Susun kembali</button>
+          </div>
+          <div class="water-actions">
+            <button id="water-top" class="button" type="button" aria-pressed="false">Tampak atas</button>
+            <button id="water-frame" class="button" type="button">Fokus ulang</button>
+          </div>
+          <div class="water-options">
+            <label><input type="checkbox" id="water-base" checked /> Pondasi</label>
+            <label><input type="checkbox" id="water-tools" checked /> Perlengkapan</label>
+            <label><input type="checkbox" id="water-flow" checked /> Arah aliran</label>
+          </div>
+          <p class="foundation-note">Titik sambung luar masih usulan. Elevasi, ventilasi pipa dan pengolahan limbah perlu verifikasi lapangan.</p>
+        </section>
+        <section id="km-controls" class="walk-controls foundation-controls" aria-label="Rangka kamar mandi" hidden>
+          <div class="foundation-heading">
+            <h2>Rangka kamar mandi</h2>
+            <button id="km-close" class="button">Tutup</button>
+          </div>
+          <p>3 kolom praktis · 2 pengaku pintu · 1 lintel<br>2 sloof · 2 balok atas<br>1 poer · 1 pedestal di K2</p>
+          <label for="km-choice">Komponen Kamar 1</label>
+          <select id="km-choice"><option value="">Semua komponen</option></select>
+          <p id="km-info" aria-live="polite"></p>
+          <div class="water-actions">
+            <button id="km-split" class="button">Pisahkan</button>
+            <button id="km-join" class="button button--primary">Susun kembali</button>
+            <button id="km-all" class="button">Pilih semua</button>
+            <button id="km-angle" class="button">Tampak atas</button>
+          </div>
+          <div class="water-options">
+            <label><input id="km-grid" type="checkbox" checked> Struktur utama</label>
+            <label><input id="km-pipes" type="checkbox" checked> Pipa</label>
+          </div>
+          <p class="foundation-note">Model konseptual. Tumpuan, sambungan dan tulangan perlu dihitung oleh insinyur struktur.</p>
+        </section>
         <section id="foundation-controls" class="walk-controls foundation-controls" aria-label="Kontrol jalur pondasi" hidden>
           <div class="foundation-heading">
             <h2>Jalur Pondasi</h2>
@@ -64,6 +112,8 @@
             <option value="all">Semua jalur</option>
             <option value="x">Sloof melintang · X</option>
             <option value="z">Sloof memanjang · Z</option>
+            <option value="terrace">Teras · B1–T1–T2–C1</option>
+            <option value="bath">Sloof kamar mandi · K1–K2–K3</option>
             <option value="windows">Sisi jendela tinggi · A2–A4 / D2–D4</option>
           </select>
           <div class="foundation-key" aria-hidden="true">
@@ -77,20 +127,72 @@
           <p class="foundation-note">Geometri konsep. Ukuran akhir dan tulangan menunggu perhitungan.</p>
         </section>
       </nav>
+      <section id="furniture-panel" aria-label="Atur perabot rumah" hidden>
+        <header>
+          <h2>Atur perabot</h2>
+          <button class="button button--primary" type="button" id="furniture-done">Selesai</button>
+        </header>
+        <div class="furniture-rooms" aria-label="Ruangan yang ditata" role="group">
+          <button class="button" type="button" data-room="kamar-1">Kamar 1</button>
+          <button class="button" type="button" data-room="kamar-2">Kamar 2</button>
+          <button class="button" type="button" data-room="kamar-3">Kamar 3</button>
+          <button class="button" type="button" data-room="ruang-tamu">Ruang tamu</button>
+          <button class="button" type="button" data-room="ruang-makan">Ruang makan</button>
+        </div>
+        <label class="furniture-label" for="furniture-item">Perabot terpilih</label>
+        <select id="furniture-item"></select>
+        <div class="furniture-readout">
+          <span>Sudut putar</span><output id="furniture-degrees" for="furniture-angle"></output>
+        </div>
+        <div class="furniture-rotate">
+          <button type="button" class="button" id="furniture-left" aria-label="Putar kiri 90 derajat">↶ 90°</button>
+          <input type="range" min="0" max="359" step="1" id="furniture-angle" aria-label="Sudut putar dalam derajat">
+          <button type="button" class="button" id="furniture-right" aria-label="Putar kanan 90 derajat">90° ↷</button>
+        </div>
+        <div class="furniture-nudge" role="group" aria-label="Geser satu sentimeter">
+          <span>Geser 1 cm</span>
+          <button class="button" data-nudge="ArrowLeft" aria-label="Geser kiri">←</button>
+          <button class="button" data-nudge="ArrowUp" aria-label="Geser ke atas">↑</button>
+          <button class="button" data-nudge="ArrowDown" aria-label="Geser ke bawah">↓</button>
+          <button class="button" data-nudge="ArrowRight" aria-label="Geser kanan">→</button>
+        </div>
+        <div class="furniture-history">
+          <button type="button" class="button" id="furniture-undo">Urungkan</button>
+          <button type="button" class="button" id="furniture-redo">Ulangi</button>
+        </div>
+        <div class="furniture-reset">
+          <button type="button" id="furniture-reset">Posisi awal perabot</button>
+          <button type="button" id="furniture-reset-room">Reset kamar</button>
+        </div>
+        <button type="button" class="button" id="furniture-align-tv" hidden>Letakkan TV di atas meja TV</button>
+        <p id="furniture-warning" role="alert" hidden></p>
+        <p class="furniture-hint">Seret perabot di denah. Gunakan tombol panah untuk menggeser dan R untuk memutar.</p>
+        <p id="furniture-status" role="status">Tersimpan otomatis di browser ini</p>
+      </section>
+      <div id="water-tags" hidden aria-hidden="true"></div>
       <div id="foundation-tags" class="foundation-tags" aria-hidden="true" hidden></div>
 
       <aside id="sidebarPanel" class="panel" aria-label="Kontrol bangunan 3D">
         <div class="brand">
           <span class="brand__eyebrow">3D BUILDING PLANNER</span>
-          <h1>Rumah Modular 9 × 11 m</h1>
+          <h1>Rumah Modular 9 × 14 m</h1>
           <p>
             Pilih lantai, dinding, tiang, atau atap lalu geser dengan panah merah
             dan biru.
           </p>
           <a class="guide-link" href="./panduan/">Panduan komponen <span aria-hidden="true">↗</span></a>
           <a class="guide-link" href="./panduan/gambar-kerja/">Denah dan potongan <span aria-hidden="true">↗</span></a>
+          <div><a class="guide-link" href="./panduan/kolom-ring-balok/">Denah ruang dan tiang A1–D4 ↗</a></div>
+          <div><a class="guide-link" href="?tampilan=kamar-mandi">Lihat Kamar 1 dan kamar mandi dalam</a></div>
         </div>
 
+        <button id="profileButton" class="button" type="button" aria-controls="profilePanel" aria-expanded="false">
+          Atur 16 tiang · A1–D4
+        </button>
+        <button id="canopyToggle" class="button" type="button" aria-controls="canopyDock" aria-expanded="false">Teras dan kanopi · Pisah dan susun</button>
+        <button id="furnitureVisibility" class="button" type="button">Sembunyikan perabot</button>
+        <button id="roofAssemblyButton" class="button" type="button">Sembunyikan atap dan rangka</button>
+        <button id="structureToggle" class="button" type="button" aria-pressed="false">Hanya struktur</button>
         <div class="actions">
           <button id="explodeButton" class="button button--primary" type="button">
             Pecah semua
@@ -107,8 +209,12 @@
           <button id="explodeFoundationsButton" class="button" type="button">
             Pisahkan pondasi
           </button>
+          <button id="km-toggle" class="button" type="button" aria-controls="km-controls" aria-expanded="false">Rangka kamar mandi</button>
           <button id="foundation-toggle" class="button" type="button" aria-controls="foundation-controls" aria-expanded="false">
             Jalur Pondasi
+          </button>
+          <button id="water-toggle" class="button" type="button" aria-controls="water-controls" aria-expanded="false">
+            Jalur air dan pembuangan
           </button>
           <button id="explodeUpperStructureButton" class="button" type="button">
             Pisahkan rangka atas
@@ -116,6 +222,7 @@
           <button id="assembleButton" class="button" type="button">
             Susun kembali
           </button>
+          <button id="layoutButton" class="button" type="button">Tata ruang</button>
           <button id="roofButton" class="button" type="button">
             Sembunyikan atap
           </button>
@@ -184,10 +291,11 @@
         </div>
 
         <label class="canopy-variant">
-          <span>Pilihan kanopi</span>
+          <span>Pilihan teras dan kanopi</span>
           <select id="canopyVariant">
-            <option value="entrance">Kanopi pintu utama</option>
-            <option value="facade" selected>Kanopi selebar fasad</option>
+            <option value="terrace" selected>Teras menyatu · dak beton B1–C1</option>
+            <option value="entrance">Kanopi miring 3 × 3 m</option>
+            <option value="facade">Kanopi fasad 9 × 3 m</option>
             <option value="none">Tanpa kanopi</option>
           </select>
         </label>
@@ -211,23 +319,36 @@
 
         <dl class="specification">
           <div><dt>Lebar</dt><dd>9 m</dd></div>
-          <div><dt>Panjang</dt><dd>11 m</dd></div>
+          <div><dt>Panjang</dt><dd>14 m</dd></div>
+          <div><dt>Arah denah awal</dt><dd>Jalan di bawah, belakang rumah di atas</dd></div>
+          <div><dt>Baris tiang dari depan</dt><dd>0, 5, 10, 14 m</dd></div>
+          <div><dt>Luas antarsumbu</dt><dd>126 m²</dd></div>
+          <div><dt>Kamar tidur</dt><dd>Kiri tengah · Kamar 1 (20 m² termasuk kamar mandi)<br>Kanan tengah · Kamar 2 (15 m²)<br>Kanan belakang · Kamar 3 (12 m²)</dd></div>
+          <div><dt>Kamar mandi dalam</dt><dd>2 × 1,81 m antarsumbu di Kamar 1</dd></div>
+          <div><dt>Lebar lorong</dt><dd>2 m antarsumbu</dd></div>
+          <div><dt>Ruang makan terbuka</dt><dd>Kiri belakang · 4 × 4 m, meja bundar dan enam kursi</dd></div>
           <div><dt>Tinggi dinding</dt><dd>4 m</dd></div>
-          <div><dt>Tiang struktur</dt><dd>16 unit × tinggi 4 m</dd></div>
-          <div><dt>Poer pondasi</dt><dd>16 unit</dd></div>
+          <div><dt>Tiang struktur</dt><dd id="columnInfo">16 utama + 2 teras</dd></div>
+          <div><dt>Rangka kamar mandi</dt><dd>12 bagian terpisah</dd></div>
+          <div><dt>Poer pondasi</dt><dd id="poerInfo">19 unit termasuk teras</dd></div>
           <div><dt>Rangka atap</dt><dd>Skema kuda-kuda, jurai, kaso anak, reng, dan ikatan angin</dd></div>
-          <div><dt>Atap</dt><dd>Limasan empat sisi, bubungan 2 m</dd></div>
-          <div><dt>Kanopi lebar</dt><dd>9 × 3 m, empat tiang, dua lampu dan talang</dd></div>
-          <div><dt>Lantai bawah kanopi</dt><dd>Beton cor 9 × 3 m</dd></div>
-          <div><dt>Jalan raya</dt><dd>Tepi jalan 2 m dari ujung kanopi</dd></div>
+          <div><dt>Atap</dt><dd>Limasan, bubungan utama 5 m</dd></div>
+          <div><dt>Teras depan</dt><dd id="canopyInfo">4,30 × 3,35 m · B1–C1</dd></div>
+          <div><dt>Lantai teras</dt><dd>4,30 × 3,35 m · keramik abu-abu 1 × 1 m</dd></div>
+          <div><dt>Halaman depan</dt><dd>Andesit di kedua sisi hingga jalan</dd></div>
+          <div><dt>Jalan raya</dt><dd>1,65 m dari ujung lantai teras</dd></div>
           <div><dt>Overstek</dt><dd>65 cm di semua sisi</dd></div>
-          <div><dt>Ring balok atas</dt><dd>Satu elevasi, 4 m</dd></div>
+          <div><dt>Sumbu ring balok</dt><dd id="ringInfo">Rumah 4 m</dd></div>
           <div><dt>Detail rangka atap</dt><dd>Profil, jarak kuda-kuda, dan sambungan menunggu perhitungan</dd></div>
           <div><dt>Modul batako</dt><dd>15 × 20 cm</dd></div>
           <div><dt>Nat mortar</dt><dd>10 mm putih</dd></div>
           <div><dt>Lapisan dinding</dt><dd>Putih, dapat dilepas</dd></div>
           <div><dt>Dinding belakang</dt><dd>Dinding dapur putih</dd></div>
-          <div><dt>Ventilasi depan</dt><dd>Tinggi 20 cm, jarak 30 cm</dd></div>
+          <div><dt>Pintu utama</dt><dd>2 daun × 80 cm · bukaan dinding 170,8 cm</dd></div>
+          <div><dt>Roster depan</dt><dd><a href="?tampilan=angin-angin">15 × 30 cm · 5 per bukaan · sejajar kusen</a></dd></div>
+          <div><dt>Roster ruang tamu</dt><dd><a href="?tampilan=roster-kiri">10 kiri</a> · <a href="?tampilan=roster-kanan">10 kanan</a> · +2,80–3,10 m</dd></div>
+          <div><dt>Kanopi cor jendela</dt><dd>2 buah · 2,20 × 0,75 m</dd></div>
+          <div><dt>Jendela samping</dt><dd><a href="?tampilan=jendela-kiri">Kiri</a> · <a href="?tampilan=jendela-kanan">Kanan</a> · +2,60–3,10 m</dd></div>
           <div><dt>Grid pergeseran</dt><dd>0,5 m</dd></div>
         </dl>
 
@@ -237,6 +358,47 @@
         </p>
       </aside>
 
+      <div id="profileMarkers" hidden></div>
+      <aside id="profilePanel" aria-label="Pengaturan tampilan tiang" hidden>
+        <header><h2>Atur 16 tiang</h2><button type="button" id="profileClose">Selesai</button></header>
+        <div class="profile-sub">Pilih tiang pada denah atau daftar</div>
+        <div id="profilePicker" role="group" aria-label="Tiang menurut baris"></div>
+        <div class="profile-legend"><span>Rata</span><span>Menonjol</span><span>Dua sisi berbeda</span></div>
+        <div class="profile-current" aria-live="polite"></div>
+        <div id="profileSides"></div>
+        <div id="profileViews" role="group" aria-label="Sudut pandang">
+          <button type="button" data-camera="plan">Denah</button>
+          <button type="button" data-camera="inside">Dari dalam</button>
+          <button type="button" data-camera="outside">Dari luar</button>
+          <button type="button" data-camera="facade">Tampak depan</button>
+        </div>
+        <p id="profileNote">Lapisan tambahan mengikuti muka tiang. Beton tetap 32 × 32 cm.</p>
+        <button type="button" id="profileReset">Pulihkan rekomendasi</button>
+      </aside>
+
+      <aside id="structureBar" aria-label="Struktur rumah utama" hidden>
+        <div role="group" aria-label="Komponen yang ditampilkan">
+          <button type="button" class="button" data-structure="base" data-color="#546b83">Pondasi</button>
+          <button type="button" class="button" data-structure="sloof" data-color="#408bc5">Sloof</button>
+          <button type="button" class="button" data-structure="column" data-color="#21877d">Tiang</button>
+          <button type="button" class="button" data-structure="beam" data-color="#c98946">Ring balok</button>
+        </div>
+        <p role="status" hidden>Semua komponen disembunyikan. Pilih komponen di bawah untuk menampilkannya.</p>
+      </aside>
+      <aside id="canopyDock" aria-label="Komponen kanopi" hidden>
+        <header>
+          <strong>Kanopi depan</strong>
+          <output aria-live="polite"></output>
+          <button id="canopyAngle" type="button">Tampak depan</button>
+          <button id="canopyClose" type="button">Selesai</button>
+        </header>
+        <div>
+          <select aria-label="Pilih komponen kanopi"></select>
+          <button id="canopySeparate" type="button">Pisahkan</button>
+          <button id="canopyAssemble" type="button">Susun kembali</button>
+        </div>
+        <small>Model konsep · Bentang, sambungan dan pondasi perlu perhitungan struktur.</small>
+      </aside>
       <div class="viewport-help">
         <span>Drag kosong: putar kamera</span>
         <span>Scroll: zoom</span>

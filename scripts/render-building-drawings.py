@@ -73,7 +73,7 @@ def write_pdf(source, output):
     typefaces = fonts()
     canvas = Canvas(str(output))
     canvas.setTitle('Building 3D - Denah dan Potongan Rumah Modular')
-    canvas.setSubject('R0 - Koordinasi dari model 9 x 11 m')
+    canvas.setSubject('R0 - Koordinasi dari model 9 x 14 m')
     canvas.setAuthor('Building 3D')
     canvas.setCreator('Building 3D - Paket gambar model')
     for sheet in sheets:

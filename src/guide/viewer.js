@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { loadBuildingSurfaces } from '../building/materials.js'
+import { loadFurniture } from '../building/furniture.js'
 import { createGuideModel } from './models.js'
 
 export function createViewer(stage, canvasHost, modelId) {
@@ -37,12 +38,13 @@ export function createViewer(stage, canvasHost, modelId) {
     scene.add(grid)
   }
 
-  const elevated = ['denah-lantai', 'ruang-kerja', 'ruang-tamu', 'kamar-tidur', 'instalasi-listrik', 'pondasi-sloof'].includes(modelId)
+  const elevated = ['denah-lantai', 'ruang-makan', 'ruang-kerja', 'ruang-tamu', 'kamar-tidur', 'instalasi-listrik', 'pondasi-sloof'].includes(modelId)
   const direction = new THREE.Vector3(
-    modelId === 'jendela-ventilasi' ? -0.88 : modelId === 'pintu' ? 0.22 : 0.83,
-    modelId === 'plafon' ? -0.9 : elevated ? 1.23 : 0.72,
+    ['jendela-ventilasi', 'ruang-tamu'].includes(modelId) ? 0.88 : modelId === 'pintu' ? 0.22 : 0.83,
+    modelId === 'plafon' ? -0.9 : modelId === 'ruang-makan' ? 3.1 : elevated ? 1.23 : 0.72,
     1.55,
   ).normalize()
+  if (['kamar-tidur', 'denah-lantai', 'kamar-mandi'].includes(modelId)) direction.set(0, 6, 0.05).normalize()
   const render = () => renderer.render(scene, camera)
   let hasAdjustedView = false
   let adjusting = false
@@ -70,6 +72,7 @@ export function createViewer(stage, canvasHost, modelId) {
   }
 
   resize()
+  loadFurniture(model, render).catch((error) => console.warn('Pratinjau perabot memakai bentuk cadangan.', error))
   loadBuildingSurfaces(renderer).then(render).catch(() => {
     // Keep the component preview usable with its base materials.
   })
@@ -80,7 +83,7 @@ export function createViewer(stage, canvasHost, modelId) {
   const observer = new ResizeObserver(resize)
   observer.observe(stage)
 
-  const opensParts = ['pintu', 'jendela-ventilasi'].includes(modelId)
+  const opensParts = ['pintu', 'jendela-ventilasi', 'ruang-makan', 'kamar-mandi', 'kamar-tidur', 'denah-lantai'].includes(modelId)
   if (opensParts) {
     const ray = new THREE.Raycaster()
     const mouse = new THREE.Vector2()
